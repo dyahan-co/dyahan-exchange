@@ -194,7 +194,7 @@ p {
 }
 
 .chart-card {
-  height: 480px;
+  min-height: 480px;
   padding: 20px 24px;
 }
 
@@ -681,7 +681,7 @@ p {
   }
 
   .chart-card {
-    height: 420px;
+    min-height: 420px;
   }
 
   .chart-plot {
@@ -766,7 +766,7 @@ p {
   }
 
   .chart-card {
-    height: 360px;
+    min-height: 360px;
     padding: 16px 12px;
   }
 
@@ -1504,7 +1504,7 @@ body {
   }
 
   .chart-card {
-    height: 350px;
+    min-height: 350px;
     padding: 16px 12px;
   }
 
@@ -3703,5 +3703,20 @@ body {
 
   .guess-settlement > .guess-reward {
     font-size: 35px;
+  }
+}
+
+.market-canvas {
+  position: absolute;
+  inset: 0 52px 25px 8px;
+  width: calc(100% - 60px);
+  height: calc(100% - 25px);
+  cursor: crosshair;
+}
+
+@media (width <= 600px) {
+  .market-canvas {
+    right: 43px;
+    width: calc(100% - 51px);
   }
 }

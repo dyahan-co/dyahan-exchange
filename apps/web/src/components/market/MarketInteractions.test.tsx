@@ -73,7 +73,8 @@ describe('market interactions', () => {
     }
 
     const chart = screen.getByLabelText('Демо-график КУМ за 1 н');
-    fireEvent.mouseEnter(chart.querySelector('i') as HTMLElement);
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 480 } as DOMRect);
+    fireEvent.mouseMove(chart, { clientX: 10 });
     expect(screen.getByText(/\d{2},\d{2} д₽/)).toBeInTheDocument();
 
     act(() => {
