@@ -1,4 +1,4 @@
-.PHONY: install lint test e2e run
+.PHONY: install lint test e2e run stop
 
 install:
 	npm ci
@@ -13,4 +13,7 @@ e2e:
 	npm run test:e2e
 
 run:
-	npm run dev -w apps/web
+	docker compose -f compose.local.yml up --build -d
+
+stop:
+	docker compose -f compose.local.yml down

@@ -13,11 +13,13 @@ public class GuessImageUrlService {
     private final S3Presigner s3Presigner;
     private final String bucket;
     private final Duration urlDuration;
+    private final String localBaseUrl;
 
     public GuessImageUrlService(
             S3Presigner s3Presigner,
             @Value("${guess.images.s3.bucket}") String bucket,
-            @Value("${guess.images.s3.url-duration}") Duration urlDuration
+            @Value("${guess.images.s3.url-duration}") Duration urlDuration,
+            @Value("${guess.images.local-base-url:}") String localBaseUrl
     ) {
         if (bucket == null || bucket.isBlank()) {
             throw new IllegalArgumentException("Не задан bucket для изображений");
@@ -31,11 +33,19 @@ public class GuessImageUrlService {
         this.s3Presigner = s3Presigner;
         this.bucket = bucket;
         this.urlDuration = urlDuration;
+        this.localBaseUrl = localBaseUrl;
     }
 
     public String createPresignedGetUrl(String objectKey) {
         if (objectKey == null || objectKey.isBlank()) {
             throw new IllegalArgumentException("Не задан ключ изображения");
+        }
+
+        if (!localBaseUrl.isBlank()) {
+            if (!objectKey.matches("[a-zA-Z0-9_-]+\\.svg")) {
+                throw new IllegalArgumentException("Недопустимый ключ локального изображения");
+            }
+            return localBaseUrl + "/" + objectKey;
         }
 
         GetObjectRequest getObjectRequest = GetObjectRequest.builder()
