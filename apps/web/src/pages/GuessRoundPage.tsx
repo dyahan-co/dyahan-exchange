@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { trackRound } from '../analytics/metrika';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError, dyahanApi, type GuessRound } from '../api/dyahanApi';
 import { Shell } from '../app/Shell';
@@ -14,6 +15,7 @@ export function GuessRoundPage() {
   const [hintVisible, setHintVisible] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const answerInFlight = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -33,6 +35,7 @@ export function GuessRoundPage() {
           setSeconds(
             Math.max(0, Math.ceil((new Date(newRound.expiresAt).getTime() - Date.now()) / 1000)),
           );
+          trackRound('guess_round_started', newRound.roundId);
         }
       } catch (requestError) {
         if (!cancelled) {
@@ -63,8 +66,12 @@ export function GuessRoundPage() {
 
       setSeconds(remaining);
 
-      if (remaining === 0) {
+      if (remaining === 0 && !answerInFlight.current) {
         window.clearInterval(timerId);
+        trackRound('guess_completed', round.roundId, {
+          outcome: 'expired',
+          source: 'client_timer',
+        });
         navigate('/guess/result?status=expired', {
           replace: true,
           state: { round, answer: '', result: null },
@@ -81,14 +88,20 @@ export function GuessRoundPage() {
     const cleanAnswer = answer.trim();
     const token = session.getToken();
 
-    if (!round || !token || !cleanAnswer || submitting || seconds === 0) return;
+    if (!round || !token || !cleanAnswer || answerInFlight.current || submitting || seconds === 0)
+      return;
 
+    answerInFlight.current = true;
     setSubmitting(true);
     setError('');
 
     try {
       const result = await dyahanApi.submitGuessAnswer(token, round.roundId, cleanAnswer);
 
+      trackRound('guess_completed', result.roundId, {
+        outcome: result.status.toLowerCase() as 'won' | 'lost' | 'expired',
+        source: 'server',
+      });
       navigate('/guess/result', {
         replace: true,
         state: { round, answer: cleanAnswer, result },
@@ -100,6 +113,7 @@ export function GuessRoundPage() {
           : 'Не удалось отправить ответ. Попробуйте ещё раз.',
       );
     } finally {
+      answerInFlight.current = false;
       setSubmitting(false);
     }
   }

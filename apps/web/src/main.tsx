@@ -1,3 +1,4 @@
+import { initAnalytics } from './analytics/metrika';
 import { MonitoringErrorBoundary } from './monitoring';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -33,6 +34,8 @@ function ErrorFallback() {
     </Box>
   );
 }
+
+initAnalytics();
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

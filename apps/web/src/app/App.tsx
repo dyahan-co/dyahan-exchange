@@ -5,8 +5,9 @@ import { dyahanApi } from '../api/dyahanApi';
 import { session } from '../auth/session';
 import { balanceChanged } from '../store/balanceSlice';
 
-type FeatureRoutes = { routes: RouteObject[] };
+import { trackPageView } from '../analytics/metrika';
 
+type FeatureRoutes = { routes: RouteObject[] };
 // Each feature branch contributes one route module. This keeps market, auth,
 // and guess pages independently reviewable while sharing this route host.
 const featureModules = import.meta.glob<FeatureRoutes>('./routes/*.tsx', {
@@ -18,6 +19,10 @@ const featureRoutes = Object.values(featureModules).flatMap(({ routes }) => rout
 export function App() {
   const dispatch = useDispatch();
   const { pathname } = useLocation();
+
+  useEffect(() => {
+    trackPageView(pathname);
+  }, [pathname]);
 
   // Redux starts at zero after a full reload, so restore the saved wallet
   // from Core on app load and after navigating away from a game action.
