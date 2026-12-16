@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-
-type Candle = { open: number; high: number; low: number; close: number; volume: number };
+import { useEffect, useState } from 'react';
+import { useMarketSeries } from './useMarketSeries';
+import { MarketPlotCanvas } from './MarketPlotCanvas';
 
 const ranges = [
   { label: '1 ч', count: 24, step: 0.18, interval: '2 мин' },
@@ -8,22 +8,6 @@ const ranges = [
   { label: '1 д', count: 42, step: 0.43, interval: '30 мин' },
   { label: '1 н', count: 48, step: 0.67, interval: '4 ч' },
 ];
-
-function makeCandles(count: number, step: number, tick: number): Candle[] {
-  let previous = 38.6;
-  return Array.from({ length: count }, (_, index) => {
-    const open = previous;
-    const drift = Math.sin(index * 0.63) * step * 0.72 + Math.cos(index * 0.19) * step * 0.38;
-    const pulse = index === count - 1 ? Math.sin(tick * 0.42) * 0.09 : 0;
-    const close = Math.max(35.4, Math.min(44.8, open + drift + pulse));
-    const wick = 0.12 + ((index * 17) % 9) / 100;
-    const high = Math.max(open, close) + wick + ((index * 7) % 5) / 100;
-    const low = Math.min(open, close) - wick - ((index * 11) % 4) / 100;
-    const volume = 16 + ((index * 37 + Math.floor(Math.abs(drift) * 100)) % 84);
-    previous = close;
-    return { open, high, low, close, volume };
-  });
-}
 
 const price = (value: number) => value.toFixed(2).replace('.', ',');
 
@@ -33,15 +17,14 @@ export function MarketChart() {
   const [hoveredCandle, setHoveredCandle] = useState<number | null>(null);
 
   useEffect(() => {
-    const interval = window.setInterval(() => setTick((value) => value + 1), 2200);
+    const interval = window.setInterval(() => {
+      if (!document.hidden) setTick((value) => value + 1);
+    }, 2200);
     return () => window.clearInterval(interval);
   }, []);
 
   const selectedRange = ranges.find((item) => item.label === range) ?? ranges[2];
-  const candles = useMemo(
-    () => makeCandles(selectedRange.count, selectedRange.step, tick),
-    [selectedRange, tick],
-  );
+  const candles = useMarketSeries(selectedRange.count, selectedRange.step, tick);
   const minPrice = Math.floor(Math.min(...candles.map((candle) => candle.low)) * 2) / 2 - 0.25;
   const maxPrice = Math.ceil(Math.max(...candles.map((candle) => candle.high)) * 2) / 2 + 0.25;
   const priceSpan = maxPrice - minPrice;
@@ -111,49 +94,13 @@ export function MarketChart() {
             <span>{selectedRange.interval} · демо</span>
           </div>
         )}
-        <div className="candles" aria-label={`Демо-график КУМ за ${range}`}>
-          {candles.map((candle, index) => {
-            const rising = candle.close >= candle.open;
-            const top = ((maxPrice - candle.high) / priceSpan) * 100;
-            const bottom = ((maxPrice - candle.low) / priceSpan) * 100;
-            const bodyTop = ((maxPrice - Math.max(candle.open, candle.close)) / priceSpan) * 100;
-            const bodyBottom = ((maxPrice - Math.min(candle.open, candle.close)) / priceSpan) * 100;
-            return (
-              <i
-                key={index}
-                onMouseEnter={() => setHoveredCandle(index)}
-                className={rising ? 'up' : 'down'}
-                style={{
-                  left: `${(index / candles.length) * 100}%`,
-                  width: `calc(100% / ${candles.length} * 0.58)`,
-                  top: `${top}%`,
-                  height: `${Math.max(1, bottom - top)}%`,
-                }}
-                aria-label={`Свеча ${index + 1}: ${rising ? 'рост' : 'снижение'}, закрытие ${price(candle.close)} д₽`}
-              >
-                <b
-                  style={{
-                    top: `${((bodyTop - top) / Math.max(0.01, bottom - top)) * 100}%`,
-                    height: `${Math.max(3, ((bodyBottom - bodyTop) / Math.max(0.01, bottom - top)) * 100)}%`,
-                  }}
-                />
-              </i>
-            );
-          })}
-        </div>
-        <div className="volume-bars" aria-label="Объём торгов">
-          {candles.map((candle, index) => (
-            <i
-              key={index}
-              className={candle.close >= candle.open ? 'up' : 'down'}
-              style={{
-                left: `${(index / candles.length) * 100}%`,
-                width: `calc(100% / ${candles.length} * 0.58)`,
-                height: `${candle.volume}%`,
-              }}
-            />
-          ))}
-        </div>
+        <MarketPlotCanvas
+          candles={candles}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          range={range}
+          onSelect={setHoveredCandle}
+        />
         <div className="time-labels">
           <span>
             −
