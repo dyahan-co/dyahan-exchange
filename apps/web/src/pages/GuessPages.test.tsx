@@ -53,6 +53,7 @@ const round: GuessRound = {
 let roundSequence = 0;
 beforeEach(() => {
   round.roundId = `round-test-${++roundSequence}`;
+  round.expiresAt = new Date(Date.now() + 120_000).toISOString();
   window.ym = vi.fn();
   sessionStorage.clear();
   vi.mocked(session.getToken).mockReturnValue('test-session-token');
