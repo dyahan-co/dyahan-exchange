@@ -1,3 +1,4 @@
+import { trackRound } from '../../analytics/metrika';
 import {
   Alert,
   Box,
@@ -114,6 +115,9 @@ export function RoulettePage() {
     try {
       const next = await syncRoulette();
 
+      if (next.round?.status === 'pending') {
+        trackRound('roulette_round_started', next.round.id);
+      }
       applySnapshot(next);
       setPolling(true);
     } catch (error) {
@@ -142,6 +146,10 @@ export function RoulettePage() {
         if (cancelled) return;
 
         applySnapshot(next);
+
+        if (next.round?.status === 'settled') {
+          trackRound('roulette_completed', next.round.id, { outcome: next.round.outcome });
+        }
 
         if (next.round?.status === 'pending') {
           timer = setTimeout(() => void poll(), 500);
@@ -181,6 +189,13 @@ export function RoulettePage() {
     try {
       startKey.current ??= createIdempotencyKey();
       const next = await startRound(startKey.current);
+
+      if (next.round) {
+        trackRound('roulette_round_started', next.round.id);
+        if (next.round.status === 'settled') {
+          trackRound('roulette_completed', next.round.id, { outcome: next.round.outcome });
+        }
+      }
 
       applySnapshot(next);
       setPolling(true);

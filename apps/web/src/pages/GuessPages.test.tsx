@@ -50,7 +50,11 @@ const round: GuessRound = {
   expiresAt: new Date(Date.now() + 120_000).toISOString(),
 };
 
+let roundSequence = 0;
 beforeEach(() => {
+  round.roundId = `round-test-${++roundSequence}`;
+  window.ym = vi.fn();
+  sessionStorage.clear();
   vi.mocked(session.getToken).mockReturnValue('test-session-token');
   vi.mocked(dyahanApi.wallet).mockResolvedValue({
     currency: 'KUM',
@@ -71,6 +75,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  delete window.ym;
   vi.useRealTimers();
   vi.clearAllMocks();
 });
@@ -117,6 +122,59 @@ describe('GuessRoundPage', () => {
     expect(await screen.findByRole('heading', { name: 'Ответ засчитан' })).toBeInTheDocument();
     expect(screen.getByText('Сервер подтвердил правильный ответ.')).toBeInTheDocument();
     expect(screen.getByText('+1 КУМ')).toBeInTheDocument();
+    expect(window.ym).toHaveBeenCalledWith(115148202, 'reachGoal', 'guess_completed', {
+      outcome: 'won',
+      source: 'server',
+    });
+  });
+
+  it('waits for an in-flight answer at the deadline instead of reporting a false expiry', async () => {
+    vi.useFakeTimers();
+    let resolveAnswer!: (value: Awaited<ReturnType<typeof dyahanApi.submitGuessAnswer>>) => void;
+    vi.mocked(dyahanApi.submitGuessAnswer).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveAnswer = resolve;
+      }),
+    );
+    render(
+      <Provider store={makeStore()}>
+        <MemoryRouter initialEntries={['/guess']}>
+          <App />
+        </MemoryRouter>
+      </Provider>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(119_000);
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Ваш ответ' }), {
+      target: { value: 'слон' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ответить' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(screen.queryByRole('heading', { name: 'Время вышло' })).not.toBeInTheDocument();
+    await act(async () => {
+      resolveAnswer({
+        roundId: round.roundId,
+        status: 'WON',
+        score: 1,
+        rewardTransactionId: 'tx',
+        closedAt: new Date().toISOString(),
+        correct: true,
+      });
+    });
+    expect(screen.getByRole('heading', { name: 'Ответ засчитан' })).toBeInTheDocument();
+    const completions = vi
+      .mocked(window.ym!)
+      .mock.calls.filter((call) => call[1] === 'reachGoal' && call[2] === 'guess_completed');
+    expect(completions).toEqual([
+      [115148202, 'reachGoal', 'guess_completed', { outcome: 'won', source: 'server' }],
+    ]);
   });
 
   it('uses the server expiration time and navigates to the expired result', async () => {
@@ -147,6 +205,10 @@ describe('GuessRoundPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Время вышло' })).toBeInTheDocument();
     expect(screen.getByText('0 КУМ')).toBeInTheDocument();
+    expect(window.ym).toHaveBeenCalledWith(115148202, 'reachGoal', 'guess_completed', {
+      outcome: 'expired',
+      source: 'client_timer',
+    });
   });
 });
 

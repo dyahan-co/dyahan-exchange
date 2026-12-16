@@ -1,3 +1,4 @@
+import { trackGoal } from '../../analytics/metrika';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/dyahanApi';
@@ -48,6 +49,7 @@ export function LoginForm() {
 
     try {
       await session.login(cleanNickname, password);
+      trackGoal('login_completed');
       const requestedPath = (location.state as { from?: unknown } | null)?.from;
       const destination =
         typeof requestedPath === 'string' &&

@@ -1,3 +1,4 @@
+import { trackGoal } from '../../analytics/metrika';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/dyahanApi';
@@ -37,6 +38,7 @@ export function RegisterForm({ onNickname }: { onNickname?: (nickname: string) =
     setSubmitting(true);
     try {
       await session.register(cleanNickname, password);
+      trackGoal('registration_completed');
       navigate('/intro', { replace: true });
     } catch (error) {
       setMessage(
