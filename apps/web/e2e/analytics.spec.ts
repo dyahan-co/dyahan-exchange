@@ -79,3 +79,51 @@ test('analytics follows registration and a real UI round without exposing user i
     /private-answer|secret-token|AnalyticsTester|private-round|private-image/,
   );
 });
+
+test('loader preserves the first view while the tag is loading and tracks SPA navigation once', async ({
+  page,
+}) => {
+  let releaseTag!: () => void;
+  const tagReleased = new Promise<void>((resolve) => {
+    releaseTag = resolve;
+  });
+  await page.route('https://mc.yandex.ru/**', async (route) => {
+    await tagReleased;
+    await route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+      const queued = window.ym.a || [];
+      window.deliveredAnalytics = [];
+      window.ym = (...args) => window.deliveredAnalytics.push(args);
+      queued.forEach(args => window.ym(...args));
+    `,
+    });
+  });
+  // No preinstalled ym spy: exercise our real loader and its command queue.
+  await page.goto('/?private=do-not-send#secret', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: /Рынок КУМcoin/ })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.ym?.a?.length)).toBe(2);
+  releaseTag();
+  const commands = () =>
+    page.evaluate(
+      () => (window as unknown as { deliveredAnalytics: unknown[][] }).deliveredAnalytics ?? [],
+    );
+  await expect.poll(async () => (await commands()).map((call) => call[1])).toEqual(['init', 'hit']);
+  await page
+    .getByRole('link', { name: /Создать аккаунт/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/register$/);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: /Рынок КУМcoin/ })).toBeVisible();
+  await expect
+    .poll(async () =>
+      (await commands())
+        .filter((call) => call[1] === 'hit')
+        .map((call) => new URL(String(call[2])).pathname),
+    )
+    .toEqual(['/', '/register', '/']);
+  const calls = await commands();
+  expect(calls.filter((call) => call[1] === 'init')).toHaveLength(1);
+  expect(JSON.stringify(calls)).not.toMatch(/do-not-send|secret/);
+});
