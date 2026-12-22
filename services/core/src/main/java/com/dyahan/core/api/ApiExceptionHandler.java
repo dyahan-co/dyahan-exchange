@@ -2,6 +2,7 @@ package com.dyahan.core.api;
 
 import com.dyahan.core.guess.GuessRoundNotFoundException;
 import com.dyahan.core.guess.GuessSubmissionConflictException;
+import com.dyahan.core.p2p.P2POrderExpiredException;
 import com.dyahan.core.user.InvalidCredentialsException;
 import com.dyahan.core.user.NicknameAlreadyTakenException;
 import com.dyahan.core.user.UnauthorizedException;
@@ -105,6 +106,17 @@ public class ApiExceptionHandler {
     return error(
       HttpStatus.CONFLICT,
       "IDEMPOTENCY_CONFLICT",
+      exception.getMessage()
+    );
+  }
+
+  @ExceptionHandler(P2POrderExpiredException.class)
+  public ResponseEntity<ApiError> p2pOrderExpired(
+    P2POrderExpiredException exception
+  ) {
+    return error(
+      HttpStatus.GONE,
+      "P2P_ORDER_EXPIRED",
       exception.getMessage()
     );
   }

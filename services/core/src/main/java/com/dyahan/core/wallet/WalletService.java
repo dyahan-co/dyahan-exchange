@@ -22,11 +22,14 @@ public class WalletService {
   private static final String SYSTEM = "SYSTEM";
   private static final String USER = "USER";
   private static final String ISSUANCE_ACCOUNT = "KUM_ISSUANCE";
+  private static final String DRUB_ISSUANCE_ACCOUNT = "DRUB_ISSUANCE";
   private static final String ROULETTE_HOUSE = "ROULETTE_HOUSE";
   private static final String REGISTRATION_BONUS = "REGISTRATION_BONUS";
   private static final String GUESS_REWARD = "GUESS_REWARD";
+  private static final String P2P_DRUB_GRANT = "P2P_DRUB_GRANT";
 
   private static final long INITIAL_KUM = 100L;
+  public static final long INITIAL_DRUB_MINOR = 1_000_000L;
   private static final long ROULETTE_STAKE = 2L;
   private static final long GUESS_REWARD_KUM = 1L;
 
@@ -56,12 +59,21 @@ public class WalletService {
       throw new IllegalStateException("Счета пользователя уже созданы");
     }
 
-    Account issuanceReference = requireSystemAccount(ISSUANCE_ACCOUNT);
+    Account issuanceReference = requireSystemAccount(ISSUANCE_ACCOUNT, KUM);
+    Account drubIssuanceReference = requireSystemAccount(
+      DRUB_ISSUANCE_ACCOUNT,
+      DRUB
+    );
+    List<Account> issuanceAccounts = accountRepository.findAllByIdForUpdate(
+      List.of(issuanceReference.getId(), drubIssuanceReference.getId())
+    );
     Account issuance = findLockedAccount(
-      accountRepository.findAllByIdForUpdate(
-        List.of(issuanceReference.getId())
-      ),
+      issuanceAccounts,
       issuanceReference.getId()
+    );
+    Account drubIssuance = findLockedAccount(
+      issuanceAccounts,
+      drubIssuanceReference.getId()
     );
 
     Account kum = new Account(UUID.randomUUID(), userId, KUM);
@@ -69,6 +81,8 @@ public class WalletService {
 
     kum.applyDelta(INITIAL_KUM);
     issuance.applyDelta(-INITIAL_KUM);
+    drub.applyDelta(INITIAL_DRUB_MINOR);
+    drubIssuance.applyDelta(-INITIAL_DRUB_MINOR);
     accountRepository.saveAllAndFlush(List.of(kum, drub));
 
     JournalTransaction transaction = createTransaction(
@@ -80,6 +94,21 @@ public class WalletService {
     );
 
     savePostings(transaction, kum, issuance, INITIAL_KUM);
+
+    JournalTransaction drubGrant = createTransaction(
+      userId,
+      P2P_DRUB_GRANT,
+      userId,
+      "p2p-demo-fund:" + userId,
+      sha256(P2P_DRUB_GRANT + "|" + userId + "|DRUB|" + INITIAL_DRUB_MINOR)
+    );
+    saveCurrencyPostings(
+      drubGrant,
+      drub,
+      drubIssuance,
+      DRUB,
+      INITIAL_DRUB_MINOR
+    );
   }
 
   @Transactional
@@ -286,9 +315,30 @@ public class WalletService {
     );
   }
 
+  @Transactional(readOnly = true)
+  public WalletSnapshot getDrubSnapshot(UUID userId) {
+    Objects.requireNonNull(userId);
+
+    Account account = accountRepository
+      .findByOwnerIdAndCurrency(userId, DRUB)
+      .orElseThrow(() -> new IllegalStateException(
+        "Кошелёк пользователя не найден"
+      ));
+
+    return new WalletSnapshot(
+      account.getBalanceMinor(),
+      account.getAvailableMinor(),
+      account.getHeldMinor()
+    );
+  }
+
   private Account requireSystemAccount(String systemCode) {
+    return requireSystemAccount(systemCode, KUM);
+  }
+
+  private Account requireSystemAccount(String systemCode, String currency) {
     return accountRepository.findByAccountTypeAndSystemCodeAndCurrency(
-      SYSTEM, systemCode, KUM
+      SYSTEM, systemCode, currency
     ).orElseThrow(() -> new IllegalStateException(
       "Не найден системный счёт " + systemCode
     ));
@@ -351,16 +401,26 @@ public class WalletService {
     Account system,
     long playerDelta
   ) {
+    saveCurrencyPostings(transaction, player, system, KUM, playerDelta);
+  }
+
+  private void saveCurrencyPostings(
+    JournalTransaction transaction,
+    Account player,
+    Account system,
+    String currency,
+    long playerDelta
+  ) {
     if (playerDelta == 0) {
       throw new IllegalArgumentException("Нельзя создать нулевые проводки");
     }
 
     postingRepository.saveAll(List.of(
       new Posting(
-        UUID.randomUUID(), transaction, player, KUM, playerDelta
+        UUID.randomUUID(), transaction, player, currency, playerDelta
       ),
       new Posting(
-        UUID.randomUUID(), transaction, system, KUM,
+        UUID.randomUUID(), transaction, system, currency,
         Math.negateExact(playerDelta)
       )
     ));

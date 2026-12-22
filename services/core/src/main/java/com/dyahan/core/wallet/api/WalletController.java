@@ -44,6 +44,8 @@ public class WalletController {
 
     WalletService.WalletSnapshot snapshot =
       walletService.getKumSnapshot(userId);
+    WalletService.WalletSnapshot drubSnapshot =
+      walletService.getDrubSnapshot(userId);
 
     OffsetDateTime p2pBlockedUntil = restrictionService
       .findP2pBlockedUntil(userId)
@@ -54,6 +56,9 @@ public class WalletController {
       Long.toString(snapshot.balanceMinor()),
       Long.toString(snapshot.availableMinor()),
       Long.toString(snapshot.heldMinor()),
+      Long.toString(drubSnapshot.balanceMinor()),
+      Long.toString(drubSnapshot.availableMinor()),
+      Long.toString(drubSnapshot.heldMinor()),
       p2pBlockedUntil
     );
   }
@@ -63,6 +68,9 @@ public class WalletController {
     String balanceMinor,
     String availableMinor,
     String heldMinor,
+    String drubBalanceMinor,
+    String drubAvailableMinor,
+    String drubHeldMinor,
     OffsetDateTime p2pBlockedUntil
   ) {
   }

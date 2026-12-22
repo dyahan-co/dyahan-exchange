@@ -3,6 +3,7 @@ package com.dyahan.core.api;
 import com.dyahan.core.user.InvalidCredentialsException;
 import com.dyahan.core.user.NicknameAlreadyTakenException;
 import com.dyahan.core.user.UnauthorizedException;
+import com.dyahan.core.p2p.P2POrderExpiredException;
 import com.dyahan.core.wallet.InsufficientFundsException;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -88,6 +89,13 @@ class ApiExceptionHandlerTest {
   }
 
   @Test
+  void returnsGoneWhenTakingAnExpiredP2pOrder() throws Exception {
+    mvc.perform(get("/probe/p2p-expired"))
+      .andExpect(status().isGone())
+      .andExpect(jsonPath("$.code").value("P2P_ORDER_EXPIRED"));
+  }
+
+  @Test
   void rejectsMissingAndMalformedHeaders() throws Exception {
     mvc.perform(get("/probe/key"))
       .andExpect(status().isBadRequest())
@@ -143,6 +151,11 @@ class ApiExceptionHandlerTest {
         HttpStatus.CONFLICT,
         "Предыдущий раунд ещё не завершён"
       );
+    }
+
+    @GetMapping("/probe/p2p-expired")
+    public void p2pExpired() {
+      throw new P2POrderExpiredException();
     }
 
     @GetMapping("/probe/key")
