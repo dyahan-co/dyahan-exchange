@@ -17,6 +17,7 @@ jobs:
   deploy:
     if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - name: Deploy tested main commit
         uses: appleboy/ssh-action@v1.2.0
@@ -24,24 +25,35 @@ jobs:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
-          script_stop: true
+          timeout: 30s
+          command_timeout: 30m
           script: |
-            cd /opt/dyahan-exchange
-            git fetch origin main
+            set -eu
+            run_step() {
+              label="$1"
+              shift
+              echo ">>> START: $label"
+              "$@"
+              echo "<<< DONE: $label"
+            }
+
+            run_step "Enter deployment directory" cd /opt/dyahan-exchange
+            run_step "Fetch main" git fetch origin main
             if [ "$(git rev-parse origin/main)" != "${{ github.event.workflow_run.head_sha }}" ]; then
               echo "A newer main commit is waiting for CI"
               exit 0
             fi
-            git checkout -B main "${{ github.event.workflow_run.head_sha }}"
-            npm ci
-            npm run build --workspace @dyahan/web
+            run_step "Checkout tested commit" git checkout -B main "${{ github.event.workflow_run.head_sha }}"
+            run_step "Install root dependencies" npm ci
+            run_step "Build web" npm run build --workspace @dyahan/web
             cd gateway
-            npm ci
-            npm run build
+            run_step "Install gateway dependencies" npm ci
+            run_step "Build gateway" npm run build
             cd ../services/core
             chmod +x gradlew
-            ./gradlew bootJar
-            sudo systemctl restart dyahan-core.service
-            sudo systemctl restart dyahan-gateway.service
-            sudo systemctl is-active --quiet dyahan-core.service
-            sudo systemctl is-active --quiet dyahan-gateway.service
+            run_step "Build core" ./gradlew bootJar
+            run_step "Restart core" sudo -n systemctl restart dyahan-core.service
+            run_step "Restart gateway" sudo -n systemctl restart dyahan-gateway.service
+            run_step "Check core" sudo -n systemctl is-active dyahan-core.service
+            run_step "Check gateway" sudo -n systemctl is-active dyahan-gateway.service
+            echo "Deployment completed"
