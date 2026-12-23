@@ -1,0 +1,212 @@
+.shame-page {
+  padding-top: 10px;
+}
+
+.shame-breadcrumb {
+  color: #aaa;
+  font:
+    13px Arial,
+    sans-serif;
+  margin-bottom: 24px;
+}
+
+.shame-page h1 {
+  margin: 0 0 30px;
+  color: #f7f7f7;
+  font-size: clamp(36px, 4vw, 54px);
+  font-weight: 400;
+}
+
+.shame-layout {
+  display: grid;
+  grid-template-columns: 175px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.shame-nav {
+  display: grid;
+  gap: 8px;
+}
+
+.shame-nav a {
+  padding: 12px;
+  color: #ccc;
+  text-decoration: none;
+  border: 1px solid #303030;
+}
+
+.shame-nav a[aria-current='page'] {
+  color: #ffe48c;
+  border-color: #9c7530;
+  background: #272016;
+}
+
+.shame-board {
+  background: #604020 url('../assets/bank/wood-board.webp') center top / 100% auto repeat-y;
+  border: 5px solid #422a16;
+  border-radius: 5px;
+  box-shadow:
+    0 12px 35px #0006,
+    inset 0 0 18px #24120480;
+  padding: clamp(18px, 3vw, 42px);
+  color: #fff0cb;
+}
+
+.shame-heading {
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 2px 3px #241204;
+  margin-bottom: 30px;
+}
+
+.shame-heading h2 {
+  margin: 0;
+  font:
+    900 clamp(28px, 3.6vw, 54px) Georgia,
+    serif;
+  letter-spacing: 0.045em;
+}
+
+.shame-heading p {
+  margin: 8px 0 0;
+  font:
+    700 clamp(10px, 1.1vw, 16px) Arial,
+    sans-serif;
+  letter-spacing: 0.1em;
+}
+
+.shame-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.7vw, 26px);
+}
+
+.shame-poster {
+  aspect-ratio: 439 / 588;
+  background: #e8c793 url('../assets/bank/wanted-paper.webp') center / 100% 100% no-repeat;
+  color: #392413;
+  container-type: inline-size;
+  min-width: 0;
+  filter: drop-shadow(0 5px 5px #27150780);
+}
+
+.shame-paper-content {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 15% 11% 11%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+}
+
+.shame-paper-content p,
+.shame-paper-content h3 {
+  margin: 0;
+}
+
+.shame-wanted {
+  font:
+    900 17cqw Georgia,
+    serif;
+  letter-spacing: -0.07em;
+  line-height: 1;
+}
+
+.shame-label {
+  margin-top: 6% !important;
+  font:
+    700 5cqw Arial,
+    sans-serif;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.shame-paper-content h3 {
+  font:
+    900 9cqw Georgia,
+    serif;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+
+.shame-rule {
+  width: 90%;
+  border-top: 2px solid #68452a;
+  margin: 6% 0;
+}
+
+.shame-amount {
+  font:
+    900 9cqw Georgia,
+    serif;
+}
+
+.shame-description {
+  font:
+    700 5cqw Arial,
+    sans-serif;
+  margin-top: 3% !important;
+}
+
+.shame-stamp {
+  border: 2px solid #913a26;
+  color: #913a26;
+  font:
+    900 9cqw Arial,
+    sans-serif;
+  padding: 1% 4%;
+  transform: rotate(-7deg);
+  margin: 7% 0 5%;
+}
+
+.shame-duration {
+  font:
+    700 4.3cqw Arial,
+    sans-serif;
+}
+
+.shame-footer {
+  border-top: 1px solid #f5d6a960;
+  margin-top: 28px;
+  padding-top: 15px;
+  font:
+    13px/1.5 Arial,
+    sans-serif;
+  text-align: center;
+  text-shadow: 0 1px 2px #241204;
+}
+
+.shame-board button {
+  margin-top: 20px;
+}
+
+.shame-empty {
+  text-align: center;
+  padding: 24px;
+}
+
+@media (width <= 1000px) {
+  .shame-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .shame-nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (width <= 700px) {
+  .shame-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 440px) {
+  .shame-grid {
+    grid-template-columns: 1fr;
+  }
+}

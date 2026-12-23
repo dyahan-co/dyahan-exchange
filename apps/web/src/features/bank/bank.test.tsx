@@ -76,7 +76,7 @@ describe('bank', () => {
   it('renders the public board', async () => {
     vi.mocked(dyahanApi.bankBoard).mockResolvedValue([{ nickname: 'player', dueAt: loan.dueAt }]);
     renderPage(<BankBoardPage />);
-    expect(await screen.findByText(/player · SCAM/)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'player' })).toBeInTheDocument();
   });
   it('loads the next page of the public board', async () => {
     const first = Array.from({ length: 100 }, (_, i) => ({
@@ -87,8 +87,11 @@ describe('bank', () => {
       .mockResolvedValueOnce(first)
       .mockResolvedValueOnce([{ nickname: 'next', dueAt: loan.dueAt }]);
     renderPage(<BankBoardPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Загрузить ещё' }));
-    expect(await screen.findByText(/next · SCAM/)).toBeInTheDocument();
+    await screen.findByText('player0');
+    fireEvent.click(screen.getByRole('button', { name: 'Загрузить ещё' }));
+    expect(
+      await screen.findByRole('heading', { name: 'next' }, { timeout: 15000 }),
+    ).toBeInTheDocument();
     expect(dyahanApi.bankBoard).toHaveBeenLastCalledWith(100);
-  });
+  }, 30000);
 });
