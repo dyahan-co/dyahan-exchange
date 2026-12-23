@@ -49,7 +49,7 @@ export function GameCards() {
           <h3>Слоп-дуэль</h3>
           <p>Взнос 5 КУМ · банк 10 КУМ</p>
 
-          <Link to="/login">
+          <Link to="/slop-duel">
             Найти соперника <b>↗</b>
           </Link>
         </article>

@@ -42,7 +42,7 @@ public class GuessImageUrlService {
         }
 
         if (!localBaseUrl.isBlank()) {
-            if (!objectKey.matches("[a-zA-Z0-9_-]+\\.svg")) {
+            if (!objectKey.matches("(?i)[a-zA-Z0-9_-]+\\.(svg|png|jpe?g)")) {
                 throw new IllegalArgumentException("Недопустимый ключ локального изображения");
             }
             return localBaseUrl + "/" + objectKey;

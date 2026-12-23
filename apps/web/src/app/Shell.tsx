@@ -14,7 +14,10 @@ export function Shell({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(readUser);
 
   const market = pathname === '/' || pathname === '/market';
-  const games = pathname.startsWith('/guess') || pathname.startsWith('/roulette');
+  const games =
+    pathname.startsWith('/guess') ||
+    pathname.startsWith('/roulette') ||
+    pathname.startsWith('/slop-duel');
   const bank = pathname.startsWith('/bank');
 
   useEffect(() => {

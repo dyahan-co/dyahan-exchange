@@ -10,6 +10,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.OffsetDateTime;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,6 +30,8 @@ public class WalletService {
   private static final long INITIAL_KUM = 100L;
   private static final long ROULETTE_STAKE = 2L;
   private static final long GUESS_REWARD_KUM = 1L;
+  private static final long DUEL_STAKE = 5L;
+  private static final long DUEL_VOTE_STAKE = 1L;
 
   private final AccountRepository accountRepository;
   private final JournalTransactionRepository transactionRepository;
@@ -185,6 +188,237 @@ public class WalletService {
   }
 
   @Transactional(propagation = Propagation.MANDATORY)
+  public Hold reserveDuelStake(
+    UUID userId,
+    UUID duelId,
+    UUID holdId,
+    OffsetDateTime createdAt,
+    OffsetDateTime expiresAt
+  ) {
+    Account account = accountRepository
+      .findUserAccountForUpdate(userId, KUM)
+      .orElseThrow(() -> new IllegalStateException(
+        "Кошелёк пользователя не найден"
+      ));
+
+    account.reserve(DUEL_STAKE);
+
+    return holdRepository.saveAndFlush(new Hold(
+      holdId,
+      account.getId(),
+      DUEL_STAKE,
+      Hold.DUEL_STAKE,
+      duelId,
+      createdAt,
+      expiresAt
+    ));
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public Hold reserveDuelVote(
+    UUID userId,
+    UUID voteId,
+    OffsetDateTime createdAt,
+    OffsetDateTime expiresAt
+  ) {
+    Account account = accountRepository
+      .findUserAccountForUpdate(userId, KUM)
+      .orElseThrow(() -> new IllegalStateException(
+        "Кошелёк пользователя не найден"
+      ));
+
+    account.reserve(DUEL_VOTE_STAKE);
+
+    return holdRepository.saveAndFlush(new Hold(
+      voteId,
+      account.getId(),
+      DUEL_VOTE_STAKE,
+      Hold.DUEL_VOTE_STAKE,
+      voteId,
+      createdAt,
+      expiresAt
+    ));
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public UUID settleDuel(
+      UUID duelId,
+      UUID playerAId,
+      UUID holdAId,
+      UUID playerBId,
+      UUID holdBId,
+      String winnerSide,
+      List<DuelBet> bets,
+      OffsetDateTime now
+    ) {
+      Objects.requireNonNull(duelId);
+      Objects.requireNonNull(playerAId);
+      Objects.requireNonNull(holdAId);
+      Objects.requireNonNull(now);
+      Objects.requireNonNull(bets);
+
+      Account referenceA = userKumAccount(playerAId);
+      Account referenceB = playerBId == null ? null : userKumAccount(playerBId);
+      List<UUID> accountIds = new java.util.ArrayList<>();
+      accountIds.add(referenceA.getId());
+      if (referenceB != null) accountIds.add(referenceB.getId());
+
+      Map<UUID, Account> references = new java.util.HashMap<>();
+      references.put(playerAId, referenceA);
+      if (referenceB != null) references.put(playerBId, referenceB);
+
+      for (DuelBet bet : bets) {
+        Account reference = userKumAccount(bet.userId());
+        references.put(bet.userId(), reference);
+        accountIds.add(reference.getId());
+      }
+
+      List<Account> lockedAccounts = accountRepository.findAllByIdForUpdate(
+        accountIds.stream().distinct().sorted().toList()
+      );
+      Map<UUID, Account> accounts = new java.util.HashMap<>();
+      for (Account account : lockedAccounts) {
+        accounts.put(account.getId(), account);
+      }
+
+      Account playerA = findLockedAccount(lockedAccounts, referenceA.getId());
+      Account playerB = referenceB == null
+        ? null
+        : findLockedAccount(lockedAccounts, referenceB.getId());
+
+      List<UUID> holdIds = new java.util.ArrayList<>();
+      holdIds.add(holdAId);
+      if (holdBId != null) holdIds.add(holdBId);
+      bets.stream().map(DuelBet::holdId).forEach(holdIds::add);
+
+      List<Hold> lockedHolds = holdRepository.findAllByIdForUpdate(
+        holdIds.stream().distinct().sorted().toList()
+      );
+      Map<UUID, Hold> holds = new java.util.HashMap<>();
+      for (Hold hold : lockedHolds) {
+        holds.put(hold.getId(), hold);
+      }
+
+      Hold holdA = requireDuelHold(holds, holdAId, playerA.getId(), Hold.DUEL_STAKE, duelId, DUEL_STAKE);
+      Hold holdB = playerB == null
+        ? null
+        : requireDuelHold(holds, holdBId, playerB.getId(), Hold.DUEL_STAKE, duelId, DUEL_STAKE);
+      Map<UUID, Long> deltas = new java.util.TreeMap<>();
+
+      if ("DRAW".equals(winnerSide)) {
+        playerA.release(DUEL_STAKE);
+        holdA.release(now);
+        if (playerB != null && holdB != null) {
+          playerB.release(DUEL_STAKE);
+          holdB.release(now);
+        }
+
+        for (DuelBet bet : bets) {
+          Hold voteHold = requireDuelHold(
+            holds,
+            bet.holdId(),
+            references.get(bet.userId()).getId(),
+            Hold.DUEL_VOTE_STAKE,
+            bet.voteId(),
+            DUEL_VOTE_STAKE
+          );
+          accounts.get(references.get(bet.userId()).getId()).release(DUEL_VOTE_STAKE);
+          voteHold.release(now);
+        }
+
+        return null;
+      }
+
+      if (playerB == null || holdB == null) {
+        throw new IllegalStateException("Нельзя рассчитать дуэль без двух участников");
+      }
+
+      boolean aWon = "A".equals(winnerSide);
+      if (!aWon && !"B".equals(winnerSide)) {
+        throw new IllegalArgumentException("Неизвестный победитель дуэли");
+      }
+
+      Account winner = aWon ? playerA : playerB;
+      Account loser = aWon ? playerB : playerA;
+      Hold winnerHold = aWon ? holdA : holdB;
+      Hold loserHold = aWon ? holdB : holdA;
+
+      winner.release(DUEL_STAKE);
+      winnerHold.release(now);
+      winner.applyDelta(DUEL_STAKE);
+      deltas.merge(winner.getId(), DUEL_STAKE, Math::addExact);
+
+      loser.capture(DUEL_STAKE);
+      loserHold.capture(now);
+      deltas.merge(loser.getId(), -DUEL_STAKE, Math::addExact);
+
+      long losingVotePool = bets.stream()
+        .filter(bet -> !winnerSide.equals(bet.side()))
+        .count();
+      long winningVoteCount = bets.stream()
+        .filter(bet -> winnerSide.equals(bet.side()))
+        .count();
+      long basePayout = winningVoteCount == 0 ? 0 : losingVotePool / winningVoteCount;
+      long remainder = winningVoteCount == 0 ? 0 : losingVotePool % winningVoteCount;
+      long winningVotesProcessed = 0;
+
+      for (DuelBet bet : bets) {
+        Account account = accounts.get(references.get(bet.userId()).getId());
+        Hold voteHold = requireDuelHold(
+          holds,
+          bet.holdId(),
+          account.getId(),
+          Hold.DUEL_VOTE_STAKE,
+          bet.voteId(),
+          DUEL_VOTE_STAKE
+        );
+
+        if (winnerSide.equals(bet.side())) {
+          account.release(DUEL_VOTE_STAKE);
+          voteHold.release(now);
+
+          long payout = basePayout + (winningVotesProcessed < remainder ? 1 : 0);
+          winningVotesProcessed++;
+          if (payout > 0) {
+            account.applyDelta(payout);
+            deltas.merge(account.getId(), payout, Math::addExact);
+          }
+        } else {
+          account.capture(DUEL_VOTE_STAKE);
+          voteHold.capture(now);
+          deltas.merge(account.getId(), -DUEL_VOTE_STAKE, Math::addExact);
+        }
+      }
+
+      long net = deltas.values().stream().mapToLong(Long::longValue).sum();
+      if (net != 0) {
+        throw new IllegalStateException("Расчёт дуэли не сбалансирован");
+      }
+
+      JournalTransaction transaction = createTransaction(
+        null,
+        "DUEL_SETTLEMENT",
+        duelId,
+        "duel:settle:" + duelId,
+        sha256("DUEL_SETTLEMENT|" + duelId + "|" + winnerSide)
+      );
+
+      List<Posting> postings = deltas.entrySet().stream()
+        .filter(entry -> entry.getValue() != 0)
+        .map(entry -> new Posting(
+          UUID.randomUUID(),
+          transaction,
+          accounts.get(entry.getKey()),
+          KUM,
+          entry.getValue()
+        ))
+        .toList();
+      postingRepository.saveAll(postings);
+
+      return transaction.getId();
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
   public RouletteSettlement settleRoulette(
     UUID userId,
     UUID roundId,
@@ -308,6 +542,38 @@ public class WalletService {
     ));
   }
 
+  private Account userKumAccount(UUID userId) {
+    Account account = accountRepository
+      .findByOwnerIdAndCurrency(userId, KUM)
+      .orElseThrow(() -> new IllegalStateException(
+        "Кошелёк пользователя не найден"
+      ));
+    requirePlayerAccount(account, userId);
+    return account;
+  }
+
+  private Hold requireDuelHold(
+    Map<UUID, Hold> holds,
+    UUID holdId,
+    UUID accountId,
+    String reason,
+    UUID entityId,
+    long amount
+  ) {
+    Hold hold = holds.get(holdId);
+
+    if (hold == null
+      || !hold.isActive()
+      || !accountId.equals(hold.getAccountId())
+      || !reason.equals(hold.getReason())
+      || !entityId.equals(hold.getEntityId())
+      || hold.getAmountMinor() != amount) {
+      throw new IllegalStateException("Резерв дуэли не соответствует операции");
+    }
+
+    return hold;
+  }
+
   private Account findLockedAccount(List<Account> accounts, UUID id) {
     return accounts.stream()
       .filter(account -> id.equals(account.getId()))
@@ -410,5 +676,8 @@ public class WalletService {
     long availableMinor,
     long heldMinor
   ) {
+  }
+
+  public record DuelBet(UUID userId, UUID voteId, UUID holdId, String side) {
   }
 }
