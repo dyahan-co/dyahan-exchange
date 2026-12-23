@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Headers,
   HttpException,
   Post,
   ServiceUnavailableException,
@@ -24,6 +25,7 @@ export class GuessQuestionAdminApiController {
   @Post()
   @UseInterceptors(FileInterceptor('image'))
   async add(
+    @Headers('authorization') authorization: string | undefined,
     @UploadedFile() image: UploadedImage | undefined,
     @Body() body: { answer?: string; hint?: string },
   ) {
@@ -50,6 +52,7 @@ export class GuessQuestionAdminApiController {
     try {
       response = await fetch(new URL('/api/v1/admin/guess-questions', this.baseUrl), {
         method: 'POST',
+        headers: authorization ? { Authorization: authorization } : undefined,
         body: form,
       });
       text = await response.text();

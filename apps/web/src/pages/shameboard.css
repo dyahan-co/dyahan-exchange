@@ -10,38 +10,6 @@
   margin-bottom: 24px;
 }
 
-.shame-page h1 {
-  margin: 0 0 30px;
-  color: #f7f7f7;
-  font-size: clamp(36px, 4vw, 54px);
-  font-weight: 400;
-}
-
-.shame-layout {
-  display: grid;
-  grid-template-columns: 175px minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
-}
-
-.shame-nav {
-  display: grid;
-  gap: 8px;
-}
-
-.shame-nav a {
-  padding: 12px;
-  color: #ccc;
-  text-decoration: none;
-  border: 1px solid #303030;
-}
-
-.shame-nav a[aria-current='page'] {
-  color: #ffe48c;
-  border-color: #9c7530;
-  background: #272016;
-}
-
 .shame-board {
   background: #604020 url('../assets/bank/wood-board.webp') center top / 100% auto repeat-y;
   border: 5px solid #422a16;
@@ -60,7 +28,7 @@
   margin-bottom: 30px;
 }
 
-.shame-heading h2 {
+.shame-heading h1 {
   margin: 0;
   font:
     900 clamp(28px, 3.6vw, 54px) Georgia,
@@ -186,17 +154,6 @@
 .shame-empty {
   text-align: center;
   padding: 24px;
-}
-
-@media (width <= 1000px) {
-  .shame-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .shame-nav {
-    display: flex;
-    flex-wrap: wrap;
-  }
 }
 
 @media (width <= 700px) {
