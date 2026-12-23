@@ -49,6 +49,8 @@ export interface WalletSnapshot {
   availableMinor: string;
   heldMinor: string;
   p2pBlockedUntil: string | null;
+  availableDrMinor?: string;
+  heldDrMinor?: string;
 }
 
 interface ApiErrorBody {
@@ -56,12 +58,13 @@ interface ApiErrorBody {
   code?: string;
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   options: {
     method: 'GET' | 'POST';
     token?: string;
     body?: unknown;
+    idempotencyKey?: string;
   },
 ): Promise<T> {
   const headers: Record<string, string> = {
@@ -71,6 +74,8 @@ async function request<T>(
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
   }
+
+  if (options.idempotencyKey) headers['Idempotency-Key'] = options.idempotencyKey;
 
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';

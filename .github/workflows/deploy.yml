@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
     runs-on: ubuntu-latest
     steps:
       - name: Deploy tested main commit
@@ -28,7 +28,11 @@ jobs:
           script: |
             cd /opt/dyahan-exchange
             git fetch origin main
-            git checkout -B main origin/main
+            if [ "$(git rev-parse origin/main)" != "${{ github.event.workflow_run.head_sha }}" ]; then
+              echo "A newer main commit is waiting for CI"
+              exit 0
+            fi
+            git checkout -B main "${{ github.event.workflow_run.head_sha }}"
             npm ci
             npm run build --workspace @dyahan/web
             cd gateway

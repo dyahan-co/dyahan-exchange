@@ -44,7 +44,14 @@ export function App() {
           Number.isSafeInteger(available) &&
           Number.isSafeInteger(reserved)
         ) {
-          dispatch(balanceChanged({ available, reserved }));
+          const availableDr = Number(wallet.availableDrMinor ?? 0);
+          dispatch(
+            balanceChanged({
+              available,
+              reserved,
+              ...(Number.isSafeInteger(availableDr) ? { availableDr } : {}),
+            }),
+          );
         }
       })
       .catch(() => {

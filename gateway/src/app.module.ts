@@ -1,3 +1,4 @@
+import { P2pApiController } from './p2p-api.controller.js';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
@@ -7,7 +8,12 @@ import { RouletteApiController } from './roulette-api.controller.js';
 
 @Module({
   imports: [],
-  controllers: [AppController, CoreApiController, RouletteApiController],
+  controllers: [
+    P2pApiController,
+    AppController,
+    CoreApiController,
+    RouletteApiController,
+  ],
   providers: [AppService, CoreApiService],
 })
 export class AppModule {}

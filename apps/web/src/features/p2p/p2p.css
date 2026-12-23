@@ -1,0 +1,148 @@
+.p2p-screen {
+  padding: 32px 0 64px;
+  min-height: 65vh;
+}
+
+.p2p-crumb,
+.p2p-head {
+  color: #a5a5a5;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+}
+
+.p2p-screen h1 {
+  margin: 32px 0 20px;
+}
+
+.p2p-nav,
+.p2p-tabs,
+.p2p-actions,
+.p2p-filters {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.p2p-nav a,
+.p2p-form a,
+.p2p-panel a {
+  color: #ffd600;
+}
+
+.p2p-actions {
+  justify-content: flex-end;
+}
+
+.p2p-screen button,
+.p2p-primary {
+  border: 1px solid #363636;
+  background: #191919;
+  color: #eee;
+  padding: 12px 20px;
+  cursor: pointer;
+  font: inherit;
+  border-radius: 3px;
+  text-decoration: none;
+}
+
+.p2p-screen .p2p-primary {
+  background: #ffd600;
+  color: #111;
+  border-color: #ffd600;
+  font-weight: 700;
+  display: inline-block;
+  text-align: center;
+}
+
+.p2p-tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+}
+
+.p2p-tabs button.selected {
+  color: #ffd600;
+  border-bottom-color: #ffd600;
+}
+
+.p2p-screen label,
+.p2p-form {
+  display: grid;
+  gap: 10px;
+}
+
+.p2p-screen label {
+  color: #bbb;
+}
+
+.p2p-screen input,
+.p2p-screen textarea {
+  color: #fff;
+  background: #181818;
+  border: 1px solid #343434;
+  padding: 12px;
+  font: inherit;
+  border-radius: 3px;
+  min-width: 0;
+}
+
+.p2p-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid #303030;
+}
+
+.p2p-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  margin-top: 24px;
+}
+
+.p2p-panel {
+  background: #171717;
+  border: 1px solid #303030;
+  padding: 24px;
+  margin: 16px 0;
+}
+
+.p2p-panel button {
+  margin: 8px 8px 0 0;
+}
+
+.p2p-error {
+  color: #ff6268;
+}
+
+.p2p-screen button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+@media (width <= 700px) {
+  .p2p-layout {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .p2p-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .p2p-head {
+    display: none;
+  }
+
+  .p2p-row button {
+    grid-column: 1 / -1;
+  }
+
+  .p2p-nav {
+    gap: 10px;
+  }
+}
