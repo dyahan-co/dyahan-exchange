@@ -1,5 +1,25 @@
 import { expect, test } from '@playwright/test';
 
+test('shameboard is a public top-level section', async ({ page }) => {
+  await page.route('**/api/v1/bank/loans/board**', (route) =>
+    route.fulfill({ json: [{ nickname: 'LatePlayer', dueAt: new Date().toISOString() }] }),
+  );
+
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Доска позора' }).click();
+
+  await expect(page).toHaveURL(/\/shameboard$/);
+  await expect(page.getByRole('heading', { name: 'Доска позора' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'LatePlayer' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Доска позора' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+
+  await page.goto('/bank/board');
+  await expect(page).toHaveURL(/\/shameboard$/);
+});
+
 test('bank issues and repays a loan through the API and restores it after reload', async ({
   page,
 }) => {

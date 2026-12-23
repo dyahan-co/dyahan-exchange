@@ -40,6 +40,24 @@ describe('Shell', () => {
 
     expect(screen.getByText('Market content')).toBeInTheDocument();
     expect(screen.getByText(/Реальных платежей нет/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Доска позора' })).toHaveAttribute(
+      'href',
+      '/shameboard',
+    );
+    expect(screen.queryByRole('link', { name: 'Сообщество' })).not.toBeInTheDocument();
+  });
+
+  it('marks the shameboard as the active public section', () => {
+    render(
+      <MemoryRouter initialEntries={['/shameboard']}>
+        <Shell>Shameboard content</Shell>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: 'Доска позора' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
   });
 
   it.each(['/market', '/guess/round', '/roulette'])(
