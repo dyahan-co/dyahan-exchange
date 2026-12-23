@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Shell } from '../app/Shell';
-import { getDemoLoan, repayDemoLoan, type DemoLoan } from '../features/bank/demoLoan';
+import { useBankLoan } from '../features/bank/useBankLoan';
+import { dyahanApi } from '../api/dyahanApi';
+import { session } from '../auth/session';
 import { useWalletSnapshot } from '../features/bank/useWalletSnapshot';
 import './bank-pages.css';
 
@@ -19,20 +21,8 @@ function formatTime(milliseconds: number) {
 
 export function BankActiveLoanPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-  const preview = searchParams.get('preview') === '1';
   const { wallet, loading, error, refresh } = useWalletSnapshot();
-  const [loan] = useState<DemoLoan | null>(() => {
-    const storedLoan = getDemoLoan();
-    if (storedLoan) return storedLoan;
-    return preview
-      ? {
-          id: 'L42',
-          amount: 10,
-          dueAt: new Date(Date.now() + 23 * 60 * 60 * 1000 + 42 * 60 * 1000).toISOString(),
-        }
-      : null;
-  });
+  const { loan, loading: loanLoading, error: loanError, refresh: refreshLoan } = useBankLoan();
   const [now, setNow] = useState(Date.now());
   const [repaying, setRepaying] = useState(false);
   const [message, setMessage] = useState('');
@@ -43,12 +33,35 @@ export function BankActiveLoanPage() {
     return () => window.clearInterval(timer);
   }, []);
 
-  function repay() {
-    if (!loan || repaying) return;
+  async function repay() {
+    const token = session.getToken();
+    if (!loan || repaying || !token) return;
     setRepaying(true);
-    if (!preview) repayDemoLoan();
-    setMessage('Демо-погашение завершено. Серверный баланс не менялся.');
-    window.setTimeout(() => navigate('/bank'), 900);
+    setMessage('');
+    try {
+      await dyahanApi.repayLoan(token, loan.id);
+      await refresh();
+      navigate('/bank');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Не удалось погасить кредит.');
+    } finally {
+      setRepaying(false);
+    }
+  }
+
+  async function resetDemo() {
+    const token = session.getToken();
+    if (!loan || !token || repaying) return;
+    setRepaying(true);
+    setMessage('');
+    try {
+      await dyahanApi.resetDemoLoan(token, loan.id);
+      navigate('/bank');
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : 'Не удалось сбросить кредит.');
+    } finally {
+      setRepaying(false);
+    }
   }
 
   return (
@@ -72,19 +85,27 @@ export function BankActiveLoanPage() {
             <p className="feature-eyebrow">ДЯХАН EXCHANGE · БАНК</p>
             <h1>ДяханБанк</h1>
           </div>
-          <span className="bank-demo-tag">ДЕМО · КУМ</span>
+          <span className="bank-demo-tag">КУМ</span>
         </div>
 
-        {error && (
+        {(error || loanError) && (
           <div className="bank-alert" role="alert">
-            <span>{error}</span>
-            <button type="button" onClick={() => void refresh()}>
+            <span>{error || loanError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                void refresh();
+                void refreshLoan();
+              }}
+            >
               Повторить
             </button>
           </div>
         )}
 
-        {!loan ? (
+        {loanLoading ? (
+          <p>Загружаем кредит…</p>
+        ) : loanError ? null : !loan ? (
           <section className="bank-empty-state">
             <span className="bank-empty-icon" aria-hidden="true">
               —
@@ -116,20 +137,29 @@ export function BankActiveLoanPage() {
                   <strong>{formatKum(loan.amount)}</strong>
                 </div>
                 <div>
-                  <span>На балансе после выдачи · демо</span>
-                  <strong>{formatKum((wallet?.available ?? 0) + loan.amount)}</strong>
+                  <span>Доступный баланс</span>
+                  <strong>{formatKum(wallet?.available ?? 0)}</strong>
                 </div>
               </div>
 
               <p className="bank-repay-note">
-                В реальном сценарии погашение спишет 10 КУМ с доступного баланса. Сейчас действие
-                демонстрационное.
+                При погашении 10 КУМ будут списаны с доступного баланса.
               </p>
               <button className="bank-action" type="button" onClick={repay} disabled={repaying}>
-                {repaying ? 'Погашаем демо-кредит…' : 'Погасить кредит'}
+                {repaying ? 'Погашаем кредит…' : 'Погасить кредит'}
               </button>
+              {loan.demoResetAvailable && (
+                <button
+                  type="button"
+                  className="bank-action"
+                  disabled={repaying}
+                  onClick={() => void resetDemo()}
+                >
+                  Сбросить долг в демо
+                </button>
+              )}
               {message && (
-                <p className="bank-success" role="status">
+                <p className="bank-alert" role="alert">
                   {message}
                 </p>
               )}
@@ -144,7 +174,9 @@ export function BankActiveLoanPage() {
               </section>
               <section>
                 <h3>При просрочке</h3>
-                <p>Статус SCAM и попадание на доску позора.</p>
+                <p>
+                  Статус SCAM и попадание на <Link to="/bank/board">доску позора</Link>.
+                </p>
               </section>
               <section>
                 <h3>Что останется доступно</h3>

@@ -1,6 +1,7 @@
 package com.dyahan.core.p2p;
 
 import com.dyahan.core.user.UserRestrictionService;
+import com.dyahan.core.bank.BankService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,11 +17,13 @@ import java.util.UUID;
 
 @Service
 public class P2pService {
+  private final BankService bank;
   private final JdbcTemplate db;
   private final UserRestrictionService restrictions;
   private final TransactionTemplate transactions;
 
-  public P2pService(JdbcTemplate db, UserRestrictionService restrictions, TransactionTemplate transactions) {
+  public P2pService(JdbcTemplate db, UserRestrictionService restrictions, TransactionTemplate transactions, BankService bank) {
+    this.bank = bank;
     this.db = db;
     this.restrictions = restrictions;
     this.transactions = transactions;
@@ -52,6 +55,7 @@ public class P2pService {
   }
 
   private void allowed(UUID user) {
+    if (bank.overdue(user)) throw conflict("Погасите просроченный кредит для торговли");
     if (restrictions.findP2pBlockedUntil(user).isPresent()) {
       throw conflict("P2P временно заблокирован");
     }
@@ -184,6 +188,8 @@ public class P2pService {
     if (!t.status.equals("ACTIVE") || !t.expiresAt.isAfter(OffsetDateTime.now(ZoneOffset.UTC)))
       throw conflict("Сделка закрыта");
     allowed(user);
+    bank.requireEconomicAccess(o.ownerId);
+    bank.requireEconomicAccess(t.takerId);
     db.update(maker ? "UPDATE p2p_trades SET maker_confirmed=true WHERE id=?" :
       "UPDATE p2p_trades SET taker_confirmed=true WHERE id=?", id);
     t = trade(id);

@@ -1,3 +1,4 @@
+import { BankApiController } from './bank-api.controller.js';
 import { P2pApiController } from './p2p-api.controller.js';
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller.js';
@@ -9,6 +10,7 @@ import { RouletteApiController } from './roulette-api.controller.js';
 @Module({
   imports: [],
   controllers: [
+    BankApiController,
     P2pApiController,
     AppController,
     CoreApiController,
