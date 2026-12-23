@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { Shell } from '../../app/Shell';
 import teamBanner from '../../assets/market-team-banner.png';
 import { MiniBalance } from '../MiniBalance';
@@ -29,7 +28,7 @@ export function MarketTerminal({ player = false }: { player?: boolean }) {
         ) : (
           <div className="crumb-row">
             <span>Обзор / Рынок</span>
-            <span>Гостевой доступ</span>
+            <span />
           </div>
         )}
 
@@ -41,12 +40,6 @@ export function MarketTerminal({ player = false }: { player?: boolean }) {
         </section>
 
         <GameCards />
-
-        {player && (
-          <Link className="market-shortcut" to="/guess">
-            Вернуться к угадайке →
-          </Link>
-        )}
       </main>
     </Shell>
   );

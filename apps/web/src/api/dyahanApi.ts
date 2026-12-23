@@ -51,6 +51,14 @@ export interface BankLoan {
   demoResetAvailable?: boolean;
 }
 
+export interface WalletHistoryEntry {
+  id: string;
+  type: string;
+  currency: 'KUM' | 'DRUB';
+  deltaMinor: string;
+  createdAt: string;
+}
+
 export interface WalletSnapshot {
   currency: 'KUM';
   balanceMinor: string;
@@ -258,6 +266,14 @@ export const dyahanApi = {
 
   me(token: string): Promise<MeResponse> {
     return request<MeResponse>('/api/v1/auth/me', { method: 'GET', token });
+  },
+
+  walletHistory(token: string, offset = 0): Promise<WalletHistoryEntry[]> {
+    return request<WalletHistoryEntry[]>(`/api/v1/wallet/history?offset=${offset}`, {
+      method: 'GET',
+      token,
+      cache: 'no-store',
+    });
   },
 
   wallet(token: string): Promise<WalletSnapshot> {

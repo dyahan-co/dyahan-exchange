@@ -7,8 +7,8 @@ test('market chart starts a worker and updates its range', async ({ page }) => {
   const worker = await workerPromise;
   expect(worker.url()).toContain('marketSeries.worker');
   await page.getByRole('button', { name: '1 н' }).click();
-  await expect(page.getByLabel('Демо-график КУМ за 1 н')).toBeVisible();
-  const canvas = page.getByLabel('Демо-график КУМ за 1 н');
+  await expect(page.getByLabel('График КУМ за 1 н')).toBeVisible();
+  const canvas = page.getByLabel('График КУМ за 1 н');
   await expect(canvas).toBeVisible();
   await expect
     .poll(() =>

@@ -530,10 +530,6 @@ export function SlopDuelPage() {
           </section>
         </>
       )}
-
-      <p className="duel-disclaimer">
-        Учебный проект. КУМ и д₽ — игровые единицы. Реальных платежей нет.
-      </p>
     </main>
   );
 }

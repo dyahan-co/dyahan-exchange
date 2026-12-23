@@ -26,7 +26,7 @@ function saveSession() {
 }
 
 describe('Shell', () => {
-  it('shows guest market navigation and disclaimer on the root route', () => {
+  it('shows guest market navigation on the root route', () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <Shell>Market content</Shell>
@@ -39,7 +39,7 @@ describe('Shell', () => {
     );
 
     expect(screen.getByText('Market content')).toBeInTheDocument();
-    expect(screen.getByText(/Реальных платежей нет/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Чат' })).toBeInTheDocument();
   });
 
   it.each(['/market', '/guess/round', '/roulette'])(

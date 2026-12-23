@@ -1,14 +1,5 @@
 import { trackRound } from '../../analytics/metrika';
-import {
-  Alert,
-  Box,
-  Button,
-  CircularProgress,
-  Container,
-  Divider,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { balanceChanged } from '../../store/balanceSlice';
@@ -433,17 +424,11 @@ export function RoulettePage() {
             )}
 
             <Typography variant="caption" color="text.secondary">
-              Учебная демосессия. Реальных платежей нет. Результат определяет сервер.
+              Результат определяет сервер.
             </Typography>
           </Stack>
         </Box>
       )}
-
-      <Divider sx={{ mt: 5, mb: 2 }} />
-
-      <Typography variant="caption" color="text.secondary">
-        Учебный проект. КУМ и д₽ — игровые единицы. Реальных вложений нет.
-      </Typography>
     </Container>
   );
 }

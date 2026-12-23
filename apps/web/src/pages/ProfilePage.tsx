@@ -6,12 +6,20 @@ import { MiniBalance } from '../components/MiniBalance';
 import { session } from '../auth/session';
 import type { RootState } from '../store';
 import './feature-pages.css';
+import {
+  useWalletHistory,
+  historyCategory,
+  historyLabel,
+  historyAmount,
+  historyDate,
+} from '../features/history/useWalletHistory';
+import { useBankLoan } from '../features/bank/useBankLoan';
 
 const filters = [
   { id: 'all', label: 'Все операции' },
   { id: 'games', label: 'Игры' },
   { id: 'p2p', label: 'P2P' },
-  { id: 'credit', label: 'Демо-баланс' },
+  { id: 'credit', label: 'Кредит' },
 ] as const;
 
 type Filter = (typeof filters)[number]['id'];
@@ -19,6 +27,8 @@ type Filter = (typeof filters)[number]['id'];
 export function ProfilePage() {
   const navigate = useNavigate();
   const { available, availableDr, reserved } = useSelector((state: RootState) => state.balance);
+  const { entries, loading, error, refresh, hasMore, loadMore } = useWalletHistory();
+  const { loan } = useBankLoan();
   const [filter, setFilter] = useState<Filter>('all');
   const [loggingOut, setLoggingOut] = useState(false);
   const nickname = session.getUser()?.nickname ?? 'Игрок';
@@ -34,6 +44,9 @@ export function ProfilePage() {
     }
   }
 
+  const visible = entries.filter(
+    (entry) => filter === 'all' || historyCategory(entry.type) === filter,
+  );
   const selectedFilter = filters.find((item) => item.id === filter)?.label;
 
   return (
@@ -74,22 +87,22 @@ export function ProfilePage() {
             <p>Зарезервировано</p>
           </article>
           <article className="balance-card">
-            <span>ДЕМО-БАЛАНС</span>
+            <span>РУБЛИ</span>
             <strong>
               {availableDr.toLocaleString('ru-RU')} <small>д₽</small>
             </strong>
-            <p>Демо-рубли</p>
+            <p>Рубли</p>
           </article>
           <article className="balance-card credit-card">
             <span>КРЕДИТ</span>
-            <strong>—</strong>
-            <p>Нет данных о кредитных операциях</p>
+            <strong>{loan ? `${loan.amount} КУМ` : '—'}</strong>
+            <p>
+              <Link to={loan ? '/bank/active' : '/bank'}>
+                {loan ? 'Открыть кредит' : 'К ДяханБанку'}
+              </Link>
+            </p>
           </article>
         </section>
-        <p className="profile-data-note" role="note">
-          Баланс пока отображает локальное состояние приложения. История и данные кошелька появятся
-          после подключения API кошелька.
-        </p>
         <section className="transactions-section" aria-labelledby="transactions-title">
           <div className="feature-section-heading">
             <div>
@@ -111,18 +124,56 @@ export function ProfilePage() {
               </button>
             ))}
           </div>
-          <div className="transactions-empty" role="status">
-            <span aria-hidden="true">↗</span>
-            <h3>Операций пока нет</h3>
-            <p>
-              {filter === 'all'
-                ? 'Когда появятся операции, здесь будет их история.'
-                : `В разделе «${selectedFilter}» пока нет операций.`}
+          {loading ? (
+            <p role="status">Загрузка операций…</p>
+          ) : error ? (
+            <p role="alert">
+              {error}{' '}
+              <button type="button" onClick={() => void refresh()}>
+                Повторить
+              </button>
             </p>
-            <Link to="/guess" className="feature-button secondary">
-              Перейти к угадайке <span aria-hidden="true">↗</span>
-            </Link>
-          </div>
+          ) : visible.length ? (
+            <div className="wallet-history-list">
+              {visible.map((entry) => (
+                <div key={`${entry.id}-${entry.currency}`}>
+                  <span>
+                    <b>{historyLabel(entry.type)}</b>
+                    <small>{historyDate(entry.createdAt)}</small>
+                  </span>
+                  <strong
+                    className={
+                      entry.deltaMinor.startsWith('-') ? 'history-negative' : 'balance-positive'
+                    }
+                  >
+                    {historyAmount(entry)}
+                  </strong>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="transactions-empty" role="status">
+              <h3>Операций пока нет</h3>
+              <p>
+                {filter === 'all'
+                  ? 'Когда появятся операции, здесь будет их история.'
+                  : `В разделе «${selectedFilter}» пока нет операций.`}
+              </p>
+              <Link to="/guess" className="feature-button secondary">
+                Перейти к угадайке ↗
+              </Link>
+            </div>
+          )}
+          {hasMore && (
+            <button
+              type="button"
+              className="feature-button secondary"
+              disabled={loading}
+              onClick={() => void loadMore()}
+            >
+              Загрузить ещё
+            </button>
+          )}
         </section>
         <div className="profile-bottom">
           <Link to="/market">← Вернуться на рынок</Link>

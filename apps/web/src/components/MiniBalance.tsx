@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography, type SxProps, type Theme } from '@mui/material';
 import { useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { session } from '../auth/session';
 import type { RootState } from '../store';
 
@@ -17,7 +18,7 @@ export function MiniBalance({ sx }: MiniBalanceProps) {
   return (
     <Box className="mini-balance" sx={sx} aria-label="Баланс игрока">
       <Typography color="text.secondary">
-        {user ? `${available} КУМ / ${availableDr} д₽` : 'Гостевой доступ'}
+        {user ? `${available} КУМ / ${availableDr} д₽` : <Link to="/login">Войти</Link>}
       </Typography>
     </Box>
   );

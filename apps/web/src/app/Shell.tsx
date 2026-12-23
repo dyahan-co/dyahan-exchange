@@ -3,8 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import { session, type SessionUser } from '../auth/session';
 
-const disclaimer = 'Учебный проект. КУМ и д₽ — игровые единицы. Реальных платежей нет.';
-
 function readUser(): SessionUser | null {
   return session.getToken() ? session.getUser() : null;
 }
@@ -62,7 +60,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link className={bank ? 'active' : ''} to="/bank">
               Банк
             </Link>
-            <Link to="/market#community">Сообщество</Link>
+            <Link to="/bank/board">Доска позора</Link>
           </nav>
 
           {user ? (
@@ -86,8 +84,6 @@ export function Shell({ children }: { children: ReactNode }) {
         <div key={pathname} className="page-content">
           {children}
         </div>
-
-        <footer className="site-footer">{disclaimer}</footer>
       </div>
     </div>
   );

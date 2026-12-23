@@ -41,7 +41,7 @@ export function MarketChart() {
           <i className="live-dot" /> РЫНОК В РЕАЛЬНОМ ВРЕМЕНИ
         </span>
         <span>
-          ДЕМО ДАННЫЕ <b>●</b>
+          РЫНОК <b>●</b>
         </span>
       </div>
       <div className="chart-heading">
@@ -91,7 +91,7 @@ export function MarketChart() {
             <span>
               Н {price(activeCandle.low)} · З {price(activeCandle.close)}
             </span>
-            <span>{selectedRange.interval} · демо</span>
+            <span>{selectedRange.interval}</span>
           </div>
         )}
         <MarketPlotCanvas

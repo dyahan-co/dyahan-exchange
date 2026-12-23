@@ -18,6 +18,7 @@ class BankIntegrationTest {
   @Autowired BankService bank;
   @Autowired UserRegistrationService registration;
   @Autowired WalletService wallet;
+  @Autowired com.dyahan.core.wallet.WalletHistoryService history;
   @Autowired JdbcTemplate db;
   @Autowired org.springframework.web.context.WebApplicationContext web;
   @Autowired com.dyahan.core.p2p.P2pService p2p;
@@ -32,6 +33,27 @@ class BankIntegrationTest {
   private void emptyWallet(UUID user) {
     // Test fixture only.
     db.update("UPDATE accounts SET balance_minor=0, version=version+1 WHERE owner_id=? AND currency='KUM'", user);
+  }
+
+  @Test
+  void historyContainsOnlyThePlayersPostings() {
+    UUID user = player(), other = player();
+    emptyWallet(user);
+    var loan = bank.issue(user, UUID.randomUUID());
+    bank.repay(user, loan.id());
+    var entries = history.recent(user, 0);
+    assertTrue(entries.stream().anyMatch(e -> e.type().equals("LOAN_ISSUE") && e.deltaMinor().equals("10")));
+    assertTrue(entries.stream().anyMatch(e -> e.type().equals("LOAN_REPAY") && e.deltaMinor().equals("-10")));
+    assertTrue(history.recent(other, 0).stream().noneMatch(e ->
+      entries.stream().anyMatch(own -> own.id().equals(e.id()))));
+    assertTrue(history.recent(user, 100).isEmpty());
+  }
+
+  @Test
+  void historyRequiresAuthentication() throws Exception {
+    var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders.webAppContextSetup(web).build();
+    mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/v1/wallet/history"))
+      .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isUnauthorized());
   }
 
   @Test

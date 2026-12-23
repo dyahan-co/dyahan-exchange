@@ -50,9 +50,7 @@ describe('ProfilePage', () => {
         (_, element) => element?.tagName === 'STRONG' && element.textContent === '17 д₽',
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/История и данные кошелька появятся после подключения API кошелька/),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'История операций' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Операций пока нет' })).toBeInTheDocument();
   });
 

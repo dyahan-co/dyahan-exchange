@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   HttpException,
+  Headers,
   Post,
   ServiceUnavailableException,
   UploadedFile,
@@ -22,8 +23,9 @@ export class GuessQuestionAdminApiController {
   private readonly baseUrl = process.env.CORE_BASE_URL ?? 'http://localhost:8080';
 
   @Post()
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   async add(
+    @Headers('authorization') authorization: string | undefined,
     @UploadedFile() image: UploadedImage | undefined,
     @Body() body: { answer?: string; hint?: string },
   ) {
@@ -50,6 +52,7 @@ export class GuessQuestionAdminApiController {
     try {
       response = await fetch(new URL('/api/v1/admin/guess-questions', this.baseUrl), {
         method: 'POST',
+        headers: authorization ? { Authorization: authorization } : undefined,
         body: form,
       });
       text = await response.text();

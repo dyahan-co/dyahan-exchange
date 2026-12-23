@@ -31,10 +31,7 @@ describe('App routes', () => {
     );
 
     expect(screen.getByRole('heading', { name: /Рынок КУМcoin/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Вернуться к угадайке/ })).toHaveAttribute(
-      'href',
-      '/guess',
-    );
+    expect(screen.queryByRole('link', { name: /Вернуться к угадайке/ })).not.toBeInTheDocument();
   });
 
   it('renders the slop duel at its dedicated route', () => {

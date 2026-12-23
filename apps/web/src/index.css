@@ -3260,6 +3260,7 @@ body {
 }
 
 .guess-art {
+  min-width: 0;
   min-height: 0;
   margin: 0;
   padding: 0;
@@ -3268,72 +3269,27 @@ body {
   background: none;
   overflow: visible;
   display: grid;
-  grid-template-rows: minmax(300px, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 13px;
 }
 
 .guess-art-image {
-  position: relative;
-  min-height: 310px;
-  aspect-ratio: 1.62/1;
-  overflow: hidden;
-  background: radial-gradient(ellipse at 50% 44%, #272019 0, #12100d 48%, #000 78%);
-  border: 1px solid #171717;
-  display: grid;
-  place-items: center;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 560px;
+  aspect-ratio: 1.62 / 1;
+  object-fit: contain;
+  object-position: center;
+  background: #080808;
+  border: 1px solid #242424;
+  border-radius: 8px;
 }
 
-.guess-art-image::before {
-  content: '';
-  position: absolute;
-  width: 54%;
-  aspect-ratio: 1;
-  border: 5px solid #ffbd00;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, #58402b 0 20%, #1b1a19 21% 52%, #080808 53%);
-  box-shadow:
-    0 0 0 9px #000,
-    0 0 35px #f0a80027;
-}
-
-.guess-art-image::after {
-  content: '';
-  position: absolute;
-  inset: 9% 18% 13%;
-  background: linear-gradient(
-    90deg,
-    transparent 4%,
-    #36c35b 4% 5%,
-    transparent 5% 12%,
-    #e33426 12% 13%,
-    transparent 13% 20%,
-    #36c35b 20% 22%,
-    transparent 22% 31%,
-    #e33426 31% 32%,
-    transparent 32% 44%,
-    #36c35b 44% 46%,
-    transparent 46% 58%,
-    #e33426 58% 60%,
-    transparent 60% 72%,
-    #36c35b 72% 74%,
-    transparent 74% 84%,
-    #e33426 84% 86%,
-    transparent 86%
-  );
-  clip-path: polygon(
-    0 72%,
-    12% 62%,
-    24% 69%,
-    35% 37%,
-    46% 53%,
-    58% 22%,
-    69% 45%,
-    81% 19%,
-    100% 31%,
-    100% 82%,
-    0 82%
-  );
-  opacity: 0.78;
+.guess-art:has(.guess-art-image)::before {
+  display: none;
 }
 
 .guess-art-coin {
@@ -3677,10 +3633,6 @@ body {
     min-height: 220px;
   }
 
-  .guess-art-image::before {
-    width: 62%;
-  }
-
   .guess-art-brand {
     font-size: 31px;
   }
@@ -3719,4 +3671,58 @@ body {
     right: 43px;
     width: calc(100% - 51px);
   }
+}
+
+/* Game cards */
+.game-list .game-tile,
+.game-list .game-tile:first-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: 190px;
+  padding: 20px;
+  border-radius: 10px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(255 210 26 / 8%), transparent 58%),
+    linear-gradient(145deg, #1a1b1b, #101111);
+}
+
+.game-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgb(255 210 26 / 25%);
+  border-radius: 10px;
+  background: rgb(255 210 26 / 7%);
+  color: var(--gold);
+}
+
+.game-tile-icon svg {
+  width: 30px;
+  height: 30px;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.game-list .game-tile h3 {
+  margin: 14px 0 6px;
+  font-size: 20px;
+}
+
+.game-list .game-tile p {
+  margin: 0 0 16px;
+  color: #a4a7a9;
+}
+
+.game-list .game-tile .game-action {
+  margin-top: auto;
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.game-list .game-tile .game-action:hover {
+  text-decoration: underline;
 }

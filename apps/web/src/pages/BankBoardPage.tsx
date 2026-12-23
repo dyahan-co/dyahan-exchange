@@ -55,8 +55,8 @@ export function BankBoardPage() {
   return (
     <Shell>
       <main className="feature-page shame-page">
-        <p className="shame-breadcrumb">Сообщество / Должники</p>
-        <h1>Сообщество</h1>
+        <p className="shame-breadcrumb">Банк / Должники</p>
+        <h1>Доска позора</h1>
         <div className="shame-layout">
           <aside className="shame-nav" aria-label="Разделы банка">
             <Link to="/bank">ДяханБанк</Link>

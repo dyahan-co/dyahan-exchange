@@ -44,7 +44,7 @@ export function MarketPlotCanvas({ candles, minPrice, maxPrice, range, onSelect 
     <canvas
       ref={ref}
       className="market-canvas"
-      aria-label={`Демо-график КУМ за ${range}`}
+      aria-label={`График КУМ за ${range}`}
       tabIndex={0}
       onMouseMove={(event) => {
         const bounds = event.currentTarget.getBoundingClientRect();
