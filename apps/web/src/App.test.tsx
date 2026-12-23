@@ -34,6 +34,19 @@ describe('App routes', () => {
     expect(screen.queryByRole('link', { name: /Вернуться к угадайке/ })).not.toBeInTheDocument();
   });
 
+  it('renders the games page at the games route', () => {
+    render(
+      <Provider store={makeStore()}>
+        <MemoryRouter initialEntries={['/games']}>
+          <App />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(screen.getByRole('heading', { name: /Выбери свой способ/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Игры' })).toHaveAttribute('href', '/games');
+  });
+
   it('renders the slop duel at its dedicated route', () => {
     render(
       <Provider store={makeStore()}>

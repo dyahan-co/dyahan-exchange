@@ -30,7 +30,7 @@ describe('GuessQuestionAdminApiController', () => {
 
   it('rejects requests without an uploaded image', async () => {
     await expect(
-      controller.add('Bearer test', undefined, { answer: 'кот', hint: 'животное' }),
+      controller.add('Bearer valid-session', undefined, { answer: 'кот', hint: 'животное' }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -49,14 +49,14 @@ describe('GuessQuestionAdminApiController', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
 
     await expect(
-      controller.add('Bearer test', image(), { answer: 'кот', hint: 'животное' }),
+      controller.add('Bearer valid-session', image(), { answer: 'кот', hint: 'животное' }),
     ).resolves.toEqual(added);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const [url, options] = fetchMock.mock.calls[0] as [URL, RequestInit];
     expect(url.toString()).toContain('/api/v1/admin/guess-questions');
     expect(options.method).toBe('POST');
-    expect(options.headers).toEqual({ Authorization: 'Bearer test' });
+    expect(new Headers(options.headers).get('authorization')).toBe('Bearer valid-session');
     const form = options.body as FormData;
     expect(form.get('answer')).toBe('кот');
     expect(form.get('hint')).toBe('животное');
@@ -73,7 +73,7 @@ describe('GuessQuestionAdminApiController', () => {
     global.fetch = fetchMock as unknown as typeof fetch;
 
     await expect(
-      controller.add('Bearer test', image({ originalname: '', mimetype: '' }), {}),
+      controller.add('Bearer valid-session', image({ originalname: '', mimetype: '' }), {}),
     ).resolves.toBe('ok');
     const form = (fetchMock.mock.calls[0] as [URL, RequestInit])[1].body as FormData;
     expect(form.get('answer')).toBe('');
@@ -94,19 +94,19 @@ describe('GuessQuestionAdminApiController', () => {
       .mockResolvedValueOnce({ status: 500, text: async () => '' }) as unknown as typeof fetch;
 
     await expect(
-      controller.add('Bearer test', image(), { answer: 'кот', hint: 'животное' }),
+      controller.add('Bearer valid-session', image(), { answer: 'кот', hint: 'животное' }),
     ).rejects.toMatchObject({
       status: 400,
       response: { message: 'bad image' },
     });
     await expect(
-      controller.add('Bearer test', image(), { answer: 'кот', hint: 'животное' }),
+      controller.add('Bearer valid-session', image(), { answer: 'кот', hint: 'животное' }),
     ).rejects.toMatchObject({
       status: 502,
       message: 'bad gateway',
     });
     await expect(
-      controller.add('Bearer test', image(), { answer: 'кот', hint: 'животное' }),
+      controller.add('Bearer valid-session', image(), { answer: 'кот', hint: 'животное' }),
     ).rejects.toBeInstanceOf(HttpException);
   });
 
@@ -114,7 +114,7 @@ describe('GuessQuestionAdminApiController', () => {
     global.fetch = jest.fn().mockRejectedValueOnce(new Error('offline')) as unknown as typeof fetch;
 
     await expect(
-      controller.add('Bearer test', image(), { answer: 'кот', hint: 'животное' }),
+      controller.add('Bearer valid-session', image(), { answer: 'кот', hint: 'животное' }),
     ).rejects.toThrow(ServiceUnavailableException);
   });
 });

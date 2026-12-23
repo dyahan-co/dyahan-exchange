@@ -3,6 +3,8 @@ import { Link, useLocation } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import { session, type SessionUser } from '../auth/session';
 
+const disclaimer = 'Учебный проект. КУМ и д₽ — игровые единицы. Реальных платежей нет.';
+
 function readUser(): SessionUser | null {
   return session.getToken() ? session.getUser() : null;
 }
@@ -13,10 +15,12 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const market = pathname === '/' || pathname === '/market';
   const games =
+    pathname.startsWith('/games') ||
     pathname.startsWith('/guess') ||
     pathname.startsWith('/roulette') ||
     pathname.startsWith('/slop-duel');
   const bank = pathname.startsWith('/bank');
+  const shameboard = pathname === '/shameboard';
 
   useEffect(() => {
     function updateUser() {
@@ -37,7 +41,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const avatar = user ? Array.from(user.nickname.trim())[0]?.toLocaleUpperCase('ru-RU') || 'И' : '';
 
   return (
-    <div className={`prototype-shell ${market ? 'market-shell' : 'account-shell'}`}>
+    <div className={`prototype-shell ${market || shameboard ? 'market-shell' : 'account-shell'}`}>
       <div className="design-frame shell-frame">
         <header className="site-header">
           <Link to={marketPath} className="brand" aria-label="Дяхан Exchange — рынок">
@@ -50,7 +54,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link className={market ? 'active' : ''} to={marketPath}>
               Рынок
             </Link>
-            <Link className={games ? 'active' : ''} to={`${marketPath}#games`}>
+            <Link className={games ? 'active' : ''} to="/games">
               Игры
             </Link>
             <Link className={pathname.startsWith('/p2p') ? 'active' : ''} to="/p2p">
@@ -60,7 +64,13 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link className={bank ? 'active' : ''} to="/bank">
               Банк
             </Link>
-            <Link to="/bank/board">Доска позора</Link>
+            <Link
+              className={shameboard ? 'active' : ''}
+              to="/shameboard"
+              aria-current={shameboard ? 'page' : undefined}
+            >
+              Доска позора
+            </Link>
           </nav>
 
           {user ? (
@@ -84,6 +94,8 @@ export function Shell({ children }: { children: ReactNode }) {
         <div key={pathname} className="page-content">
           {children}
         </div>
+
+        <footer className="site-footer">{disclaimer}</footer>
       </div>
     </div>
   );

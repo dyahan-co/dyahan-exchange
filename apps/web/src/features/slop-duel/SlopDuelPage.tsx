@@ -217,7 +217,9 @@ export function SlopDuelPage() {
   return (
     <main className="slop-duel-page">
       <div className="slop-duel-meta">
-        <p>Игры / Слоп-дуэль</p>
+        <p>
+          <Link to="/games">Игры</Link> / Слоп-дуэль
+        </p>
         <p>Доступно: {available === null ? '—' : `${available} КУМ`}</p>
       </div>
 

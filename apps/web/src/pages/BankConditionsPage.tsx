@@ -173,7 +173,7 @@ export function BankConditionsPage() {
             <section>
               <h3>При просрочке</h3>
               <p>
-                Статус SCAM и попадание на <Link to="/bank/board">доску позора</Link>.
+                Статус SCAM и попадание на <Link to="/shameboard">доску позора</Link>.
               </p>
             </section>
             <section>

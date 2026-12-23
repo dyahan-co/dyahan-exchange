@@ -125,7 +125,7 @@ export function GuessRoundPage() {
       <main className="guess-page">
         <div className="crumb-row">
           <span>
-            Игры <b>/</b> Слоп-угадайка
+            <Link to="/games">Игры</Link> <b>/</b> Слоп-угадайка
           </span>
           <Link to="/market">← К рынку</Link>
         </div>

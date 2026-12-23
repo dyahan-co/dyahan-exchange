@@ -28,7 +28,7 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const { available, availableDr, reserved } = useSelector((state: RootState) => state.balance);
   const { entries, loading, error, refresh, hasMore, loadMore } = useWalletHistory();
-  const { loan } = useBankLoan();
+  const { loan, loading: loanLoading, error: loanError } = useBankLoan();
   const [filter, setFilter] = useState<Filter>('all');
   const [loggingOut, setLoggingOut] = useState(false);
   const nickname = session.getUser()?.nickname ?? 'Игрок';
@@ -95,11 +95,25 @@ export function ProfilePage() {
           </article>
           <article className="balance-card credit-card">
             <span>КРЕДИТ</span>
-            <strong>{loan ? `${loan.amount} КУМ` : '—'}</strong>
+            <strong>
+              {loanLoading
+                ? 'Проверяем…'
+                : loanError
+                  ? 'Недоступен'
+                  : loan?.status === 'OVERDUE'
+                    ? 'Просрочен'
+                    : loan
+                      ? `${loan.amount} КУМ`
+                      : 'Нет долга'}
+            </strong>
             <p>
-              <Link to={loan ? '/bank/active' : '/bank'}>
-                {loan ? 'Открыть кредит' : 'К ДяханБанку'}
-              </Link>
+              {loanLoading
+                ? 'Загружаем статус кредита'
+                : loanError
+                  ? 'Не удалось загрузить статус кредита'
+                  : loan
+                    ? 'Есть непогашенный кредит'
+                    : 'Активных кредитов нет'}
             </p>
           </article>
         </section>

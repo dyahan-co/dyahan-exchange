@@ -2,6 +2,7 @@ import { trackRound } from '../../analytics/metrika';
 import { Alert, Box, Button, CircularProgress, Container, Stack, Typography } from '@mui/material';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { balanceChanged } from '../../store/balanceSlice';
 import { ApiError, revealRound, startRound, syncRoulette, type Snapshot } from './api';
 import { RouletteWheel } from './RouletteWheel';
@@ -220,7 +221,7 @@ export function RoulettePage() {
     >
       <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 4 }}>
         <Typography variant="caption" color="text.secondary">
-          Игры / Мем-рулетка
+          <Link to="/games">Игры</Link> / Мем-рулетка
         </Typography>
 
         <Typography variant="caption" color="text.secondary">

@@ -1,11 +1,10 @@
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, type RouteObject } from 'react-router-dom';
 import { RequireAuth } from '../RequireAuth';
-import BankBoardPage from '../../pages/BankBoardPage';
 import BankConditionsPage from '../../pages/BankConditionsPage';
 import BankActiveLoanPage from '../../pages/BankActiveLoanPage';
 
 export const routes: RouteObject[] = [
-  { path: '/bank/board', element: <BankBoardPage /> },
+  { path: '/bank/board', element: <Navigate to="/shameboard" replace /> },
   {
     path: '/bank',
     element: (

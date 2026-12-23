@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ThemeProvider } from '@mui/material/styles';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dyahanApi } from '../api/dyahanApi';
 import { makeStore } from '../store';
 import { balanceChanged } from '../store/balanceSlice';
 import { theme } from '../theme';
@@ -33,14 +34,21 @@ function renderProfilePage() {
 
 beforeEach(() => {
   window.localStorage.clear();
+  window.localStorage.setItem('dyahan.sessionToken', 'profile-test-token');
   window.localStorage.setItem(
     'dyahan.sessionUser',
     JSON.stringify({ userId: 'user-1', nickname: 'Daniil', role: 'PLAYER', status: 'ACTIVE' }),
   );
+  vi.spyOn(dyahanApi, 'activeLoan').mockResolvedValue(null);
+  vi.spyOn(dyahanApi, 'walletHistory').mockResolvedValue([]);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('ProfilePage', () => {
-  it('renders the session nickname and balances from Redux', () => {
+  it('renders the session nickname and balances from Redux', async () => {
     renderProfilePage();
 
     expect(screen.getByRole('heading', { name: 'Daniil' })).toBeInTheDocument();
@@ -51,11 +59,27 @@ describe('ProfilePage', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'История операций' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Операций пока нет' })).toBeInTheDocument();
+    expect(await screen.findByText('Нет долга')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Операций пока нет' })).toBeInTheDocument();
   });
 
-  it('changes the empty state when filtering transaction categories', () => {
+  it('shows the active credit state from the bank API', async () => {
+    vi.mocked(dyahanApi.activeLoan).mockResolvedValue({
+      id: 'loan-1',
+      amount: 10,
+      status: 'ACTIVE',
+      dueAt: new Date(Date.now() + 86400000).toISOString(),
+    });
+
     renderProfilePage();
+
+    expect(await screen.findByText('10 КУМ')).toBeInTheDocument();
+    expect(screen.getByText('Есть непогашенный кредит')).toBeInTheDocument();
+  });
+
+  it('changes the empty state when filtering transaction categories', async () => {
+    renderProfilePage();
+    await screen.findByRole('heading', { name: 'Операций пока нет' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Игры' }));
     expect(screen.getByText('В разделе «Игры» пока нет операций.')).toBeInTheDocument();
@@ -63,6 +87,9 @@ describe('ProfilePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'P2P' }));
     expect(screen.getByText('В разделе «P2P» пока нет операций.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Кредит' }));
+    expect(screen.getByText('В разделе «Кредит» пока нет операций.')).toBeInTheDocument();
   });
 
   it('clears the local session and navigates to login on logout', async () => {
