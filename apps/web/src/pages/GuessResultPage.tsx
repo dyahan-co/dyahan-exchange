@@ -23,7 +23,7 @@ export function GuessResultPage() {
       <main className="guess-result-page">
         <div className="crumb-row">
           <span>
-            Игры <b>/</b> Слоп-угадайка
+            <Link to="/games">Игры</Link> <b>/</b> Слоп-угадайка
           </span>
           <span>{expired ? 'Раунд истёк' : 'Результат раунда'}</span>
         </div>

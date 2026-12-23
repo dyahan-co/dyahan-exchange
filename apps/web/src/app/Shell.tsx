@@ -15,6 +15,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   const market = pathname === '/' || pathname === '/market';
   const games =
+    pathname.startsWith('/games') ||
     pathname.startsWith('/guess') ||
     pathname.startsWith('/roulette') ||
     pathname.startsWith('/slop-duel');
@@ -52,7 +53,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link className={market ? 'active' : ''} to={marketPath}>
               Рынок
             </Link>
-            <Link className={games ? 'active' : ''} to={`${marketPath}#games`}>
+            <Link className={games ? 'active' : ''} to="/games">
               Игры
             </Link>
             <Link className={pathname.startsWith('/p2p') ? 'active' : ''} to="/p2p">

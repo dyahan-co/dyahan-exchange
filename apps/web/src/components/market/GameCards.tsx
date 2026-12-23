@@ -12,7 +12,9 @@ export function GameCards() {
           <h2>Выбери свой способ заработать</h2>
         </div>
 
-        <span className="section-caption">3 режима</span>
+        <Link className="section-caption section-more" to="/games">
+          Все игры <b>↗</b>
+        </Link>
       </div>
 
       <div className="game-list">

@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { balanceChanged } from '../../store/balanceSlice';
 import { makeStore } from '../../store';
@@ -104,7 +105,9 @@ function renderPage() {
 
   const view = render(
     <Provider store={store}>
-      <RoulettePage />
+      <MemoryRouter initialEntries={['/roulette']}>
+        <RoulettePage />
+      </MemoryRouter>
     </Provider>,
   );
 
