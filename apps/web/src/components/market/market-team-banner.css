@@ -1,0 +1,34 @@
+.market-team-hero {
+  position: relative;
+  margin-bottom: clamp(16px, 2vw, 28px);
+}
+
+.market-team-hero-image {
+  display: block;
+  width: min(76%, 1420px);
+  height: auto;
+  margin-inline: auto;
+  mask-image:
+    linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+    linear-gradient(to bottom, transparent, #000 6%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+
+.market-team-hero .market-team-hero-meta {
+  position: absolute;
+  inset: clamp(10px, 1.5vw, 26px) 0 auto;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+}
+
+@media (width <= 760px) {
+  .market-team-hero-image {
+    width: 100%;
+  }
+
+  .market-team-hero .market-team-hero-meta {
+    position: static;
+    margin-top: 8px;
+  }
+}
