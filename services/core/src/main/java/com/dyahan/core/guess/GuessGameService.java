@@ -30,6 +30,7 @@ public class GuessGameService {
     private final OutboxEventRepository outboxEventRepository;
     private final Duration roundDuration;
     private final UserRepository userRepository;
+    private final com.dyahan.core.bank.BankService bank;
     private final Clock clock;
 
     public GuessGameService(
@@ -40,7 +41,8 @@ public class GuessGameService {
             OutboxEventRepository outboxEventRepository,
             @Value("${game.guess.round-duration:PT2M}") Duration roundDuration,
             UserRepository userRepository,
-            Clock clock
+            Clock clock,
+            com.dyahan.core.bank.BankService bank
     ) {
         if (roundDuration.isZero() || roundDuration.isNegative()) {
             throw new IllegalArgumentException(
@@ -55,6 +57,7 @@ public class GuessGameService {
         this.outboxEventRepository = outboxEventRepository;
         this.roundDuration = roundDuration;
         this.userRepository = userRepository;
+        this.bank = bank;
         this.clock = clock;
     }
 
@@ -91,6 +94,8 @@ public class GuessGameService {
             round.markExpired(now);
             roundRepository.flush();
         }
+
+        bank.requireRecoveryGuessAccess(userId);
 
         List<GuessQuestion> activeQuestions =
                 questionRepository.findAllByActiveTrue();

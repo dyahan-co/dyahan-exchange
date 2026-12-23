@@ -34,6 +34,7 @@ public class RouletteService {
   private final WalletService walletService;
   private final UserRestrictionService restrictionService;
 
+  private final com.dyahan.core.bank.BankService bank;
   private final Clock clock;
   private final SecureRandom random;
 
@@ -42,6 +43,7 @@ public class RouletteService {
     UserRepository userRepository,
     WalletService walletService,
     UserRestrictionService restrictionService,
+    com.dyahan.core.bank.BankService bank,
     @Qualifier("rouletteClock") Clock clock,
     @Qualifier("rouletteRandom") SecureRandom random
   ) {
@@ -49,6 +51,7 @@ public class RouletteService {
     this.userRepository = userRepository;
     this.walletService = walletService;
     this.restrictionService = restrictionService;
+    this.bank = bank;
     this.clock = clock;
     this.random = random;
   }
@@ -97,6 +100,7 @@ public class RouletteService {
       return round;
     }
 
+    bank.requireEconomicAccess(userId);
     if (!"ACTIVE".equals(user.getStatus())) {
       throw new ResponseStatusException(
         HttpStatus.FORBIDDEN,

@@ -28,6 +28,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/dyahan
       DB_USERNAME: dyahan
       DB_PASSWORD: ${DB_PASSWORD:-dyahan_local}
+      BANK_DEMO_RESET_ENABLED: ${BANK_DEMO_RESET_ENABLED:-false}
       REDIS_HOST: redis
       GUESS_IMAGES_LOCAL_BASE_URL: /guess-images
       GUESS_IMAGES_S3_ENDPOINT: http://localhost:9000

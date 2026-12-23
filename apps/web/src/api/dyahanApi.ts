@@ -43,6 +43,14 @@ export interface GuessSubmissionResult {
   correct: boolean;
 }
 
+export interface BankLoan {
+  id: string;
+  amount: number;
+  status: 'ACTIVE' | 'OVERDUE' | 'REPAID' | 'RESET';
+  dueAt: string;
+  demoResetAvailable?: boolean;
+}
+
 export interface WalletSnapshot {
   currency: 'KUM';
   balanceMinor: string;
@@ -119,6 +127,32 @@ export async function request<T>(
 }
 
 export const dyahanApi = {
+  bankBoard(offset = 0): Promise<Array<{ nickname: string; dueAt: string }>> {
+    return request('/api/v1/bank/loans/board?offset=' + offset, { method: 'GET' });
+  },
+
+  activeLoan(token: string): Promise<BankLoan | null> {
+    return request<BankLoan | null>('/api/v1/bank/loans/active', { method: 'GET', token });
+  },
+
+  issueLoan(token: string, key: string): Promise<BankLoan> {
+    return request<BankLoan>('/api/v1/bank/loans', { method: 'POST', token, idempotencyKey: key });
+  },
+
+  resetDemoLoan(token: string, id: string): Promise<BankLoan> {
+    return request(`/api/v1/bank/loans/${encodeURIComponent(id)}/demo-reset`, {
+      method: 'POST',
+      token,
+    });
+  },
+
+  repayLoan(token: string, id: string): Promise<BankLoan> {
+    return request<BankLoan>(`/api/v1/bank/loans/${encodeURIComponent(id)}/repay`, {
+      method: 'POST',
+      token,
+    });
+  },
+
   register(nickname: string, password: string): Promise<AuthResponse> {
     return request<AuthResponse>('/api/v1/auth/register', {
       method: 'POST',

@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Shell } from '../app/Shell';
-import { getDemoLoan, startDemoLoan } from '../features/bank/demoLoan';
+import { useBankLoan } from '../features/bank/useBankLoan';
+import { dyahanApi } from '../api/dyahanApi';
+import { session } from '../auth/session';
 import { useWalletSnapshot } from '../features/bank/useWalletSnapshot';
 import './bank-pages.css';
 
@@ -14,14 +16,36 @@ export function BankConditionsPage() {
   const { wallet, loading, error, refresh } = useWalletSnapshot();
   const [accepted, setAccepted] = useState(false);
   const [starting, setStarting] = useState(false);
-  const activeLoan = getDemoLoan();
+  const {
+    loan: activeLoan,
+    loading: loanLoading,
+    error: loanError,
+    refresh: refreshLoan,
+  } = useBankLoan();
+  const key = useRef<string | null>(null);
+  const [actionError, setActionError] = useState('');
   const eligible = Boolean(wallet && wallet.available === 0 && wallet.held === 0 && !activeLoan);
 
-  function takeLoan() {
-    if (!accepted || !eligible || starting) return;
+  async function takeLoan() {
+    const token = session.getToken();
+    if (!accepted || !eligible || starting || !token) return;
     setStarting(true);
-    startDemoLoan();
-    navigate('/bank/active');
+    setActionError('');
+    key.current ??= Array.from(crypto.getRandomValues(new Uint8Array(16)), (v) =>
+      v.toString(16).padStart(2, '0'),
+    )
+      .join('')
+      .replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
+    try {
+      await dyahanApi.issueLoan(token, key.current);
+      navigate('/bank/active');
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Не удалось выдать кредит.');
+      void refresh();
+      void refreshLoan();
+    } finally {
+      setStarting(false);
+    }
   }
 
   return (
@@ -45,13 +69,19 @@ export function BankConditionsPage() {
             <p className="feature-eyebrow">ДЯХАН EXCHANGE · БАНК</p>
             <h1>ДяханБанк</h1>
           </div>
-          <span className="bank-demo-tag">ДЕМО · КУМ</span>
+          <span className="bank-demo-tag">КУМ</span>
         </div>
 
-        {error && (
+        {(error || loanError || actionError) && (
           <div className="bank-alert" role="alert">
-            <span>{error}</span>
-            <button type="button" onClick={() => void refresh()}>
+            <span>{error || loanError || actionError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                void refresh();
+                void refreshLoan();
+              }}
+            >
               Повторить
             </button>
           </div>
@@ -59,7 +89,7 @@ export function BankConditionsPage() {
 
         {activeLoan && (
           <div className="bank-alert" role="status">
-            У вас уже есть активный демо-кредит.
+            У вас уже есть непогашенный кредит.
             <Link to="/bank/active">Открыть кредит →</Link>
           </div>
         )}
@@ -122,13 +152,14 @@ export function BankConditionsPage() {
               className="bank-action"
               type="button"
               onClick={takeLoan}
-              disabled={!accepted || !eligible || loading || starting}
+              disabled={
+                !accepted || !eligible || loading || loanLoading || Boolean(loanError) || starting
+              }
             >
-              {starting ? 'Открываем демо-кредит…' : 'Взять 10 КУМ'}
+              {starting ? 'Открываем кредит…' : 'Взять 10 КУМ'}
             </button>
             <p className="bank-prototype-note">
-              Выдача и погашение пока работают только в локальном демо: API кредита в бэкенде ещё
-              нет.
+              Кредит поступит на ваш баланс КУМ. Верните 10 КУМ в течение 24 часов.
             </p>
           </section>
 
@@ -141,15 +172,14 @@ export function BankConditionsPage() {
             </section>
             <section>
               <h3>При просрочке</h3>
-              <p>Статус SCAM и попадание на доску позора.</p>
+              <p>
+                Статус SCAM и попадание на <Link to="/bank/board">доску позора</Link>.
+              </p>
             </section>
             <section>
               <h3>Что останется доступно</h3>
               <p>Вход, история и публичные разделы.</p>
             </section>
-            <Link className="bank-preview-link" to="/bank/active?preview=1">
-              Предпросмотр U017: активный кредит <span aria-hidden="true">↗</span>
-            </Link>
             <strong className="bank-warning">Закрытие вкладки не останавливает срок.</strong>
           </aside>
         </div>
