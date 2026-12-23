@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { InterfaceStatePage } from './InterfaceStatePage';
 import { Shell } from '../app/Shell';
 import { useBankLoan } from '../features/bank/useBankLoan';
 import { dyahanApi } from '../api/dyahanApi';
@@ -21,6 +22,7 @@ function formatTime(milliseconds: number) {
 
 export function BankActiveLoanPage() {
   const navigate = useNavigate();
+  const [search] = useSearchParams();
   const { wallet, loading, error, refresh } = useWalletSnapshot();
   const { loan, loading: loanLoading, error: loanError, refresh: refreshLoan } = useBankLoan();
   const [now, setNow] = useState(Date.now());
@@ -62,6 +64,10 @@ export function BankActiveLoanPage() {
     } finally {
       setRepaying(false);
     }
+  }
+
+  if (!loanLoading && !loanError && loan && remaining <= 0 && !search.has('details')) {
+    return <InterfaceStatePage state="overdue" />;
   }
 
   return (

@@ -6,6 +6,7 @@ import { session } from '../auth/session';
 import { balanceChanged } from '../store/balanceSlice';
 
 import { trackPageView } from '../analytics/metrika';
+import { ConnectionState } from './ConnectionState';
 
 type FeatureRoutes = { routes: RouteObject[] };
 // Each feature branch contributes one route module. This keeps market, auth,
@@ -63,5 +64,11 @@ export function App() {
     };
   }, [dispatch, pathname]);
 
-  return useRoutes([...featureRoutes, { path: '*', element: <Navigate to="/" replace /> }]);
+  const routes = useRoutes([...featureRoutes, { path: '*', element: <Navigate to="/" replace /> }]);
+  return (
+    <>
+      {routes}
+      <ConnectionState />
+    </>
+  );
 }
