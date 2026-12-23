@@ -80,6 +80,15 @@ public class WalletService {
     );
 
     savePostings(transaction, kum, issuance, INITIAL_KUM);
+
+    Account rubIssuance = accountRepository.findSystemAccountForUpdate(SYSTEM, "DRUB_ISSUANCE", DRUB)
+      .orElseThrow(() -> new IllegalStateException("Не найден счёт выдачи демо-рублей"));
+    drub.applyDelta(1200);
+    accountRepository.save(drub);
+    rubIssuance.applyDelta(-1200);
+    JournalTransaction rubBonus = createTransaction(userId, "DEMO_RUB_BONUS", userId,
+      "demo-rub:" + userId, sha256("demo-rub:" + userId));
+    savePostings(rubBonus, drub, rubIssuance, 1200, DRUB);
   }
 
   @Transactional
@@ -271,10 +280,15 @@ public class WalletService {
 
   @Transactional(readOnly = true)
   public WalletSnapshot getKumSnapshot(UUID userId) {
+    return getSnapshot(userId, KUM);
+  }
+
+  @Transactional(readOnly = true)
+  public WalletSnapshot getSnapshot(UUID userId, String currency) {
     Objects.requireNonNull(userId);
 
     Account account = accountRepository
-      .findByOwnerIdAndCurrency(userId, KUM)
+      .findByOwnerIdAndCurrency(userId, currency)
       .orElseThrow(() -> new IllegalStateException(
         "Кошелёк пользователя не найден"
       ));
@@ -351,16 +365,21 @@ public class WalletService {
     Account system,
     long playerDelta
   ) {
+    savePostings(transaction, player, system, playerDelta, KUM);
+  }
+
+  private void savePostings(JournalTransaction transaction, Account player, Account system,
+      long playerDelta, String currency) {
     if (playerDelta == 0) {
       throw new IllegalArgumentException("Нельзя создать нулевые проводки");
     }
 
     postingRepository.saveAll(List.of(
       new Posting(
-        UUID.randomUUID(), transaction, player, KUM, playerDelta
+        UUID.randomUUID(), transaction, player, currency, playerDelta
       ),
       new Posting(
-        UUID.randomUUID(), transaction, system, KUM,
+        UUID.randomUUID(), transaction, system, currency,
         Math.negateExact(playerDelta)
       )
     ));

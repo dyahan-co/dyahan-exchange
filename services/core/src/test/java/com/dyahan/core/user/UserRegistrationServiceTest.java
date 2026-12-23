@@ -70,7 +70,7 @@ class UserRegistrationServiceTest {
                 .orElseThrow();
 
         assertEquals(100L, kumAccount.getBalanceMinor());
-        assertEquals(0L, drubAccount.getBalanceMinor());
+        assertEquals(1200L, drubAccount.getBalanceMinor());
 
         JournalTransaction transaction = journalTransactionRepository
                 .findByActorIdAndOperationTypeAndIdempotencyKey(
