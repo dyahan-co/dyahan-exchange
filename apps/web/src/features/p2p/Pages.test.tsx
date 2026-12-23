@@ -81,7 +81,7 @@ describe('P2P screens', () => {
     vi.mocked(p2pApi.cancelOffer).mockResolvedValue(offer);
     show('/p2p');
     await screen.findByText('Other');
-    fireEvent.change(screen.getByLabelText('Количество от'), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText('Количество'), { target: { value: '20' } });
     fireEvent.click(screen.getByText('Применить'));
     await screen.findByText('Нет подходящих заявок');
     fireEvent.click(screen.getByText('Сбросить фильтры'));

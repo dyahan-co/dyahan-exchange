@@ -34,16 +34,33 @@ const statuses: Record<string, string> = {
   EXPIRED: 'Истекла',
 };
 
-function Layout({ title, children }: { title: string; children: ReactNode }) {
+function Layout({
+  title,
+  children,
+  book = false,
+}: {
+  title: string;
+  children: ReactNode;
+  book?: boolean;
+}) {
   return (
     <Shell>
       <main className="feature-page p2p-screen">
         <div className="p2p-crumb">Торговля / P2P</div>
-        <h1>{title}</h1>
-        <nav className="p2p-nav">
-          <Link to="/p2p">Стакан</Link>
-          <Link to="/p2p/trades">Мои сделки</Link>
-        </nav>
+        <div className="p2p-title">
+          <h1>{title}</h1>
+          {book && (
+            <Link className="p2p-primary" to="/p2p/create">
+              Создать заявку
+            </Link>
+          )}
+        </div>
+        {!book && (
+          <nav className="p2p-nav">
+            <Link to="/p2p">Стакан</Link>
+            <Link to="/p2p/trades">Мои сделки</Link>
+          </nav>
+        )}
         {children}
       </main>
     </Shell>
@@ -113,12 +130,7 @@ export function P2pBook() {
     .sort((a, b) => (side === 'BUY' ? a.price - b.price : b.price - a.price));
 
   return (
-    <Layout title="P2P-стакан">
-      <div className="p2p-actions">
-        <Link className="p2p-primary" to="/p2p/create">
-          Создать заявку
-        </Link>
-      </div>
+    <Layout title="P2P-стакан" book>
       <div className="p2p-tabs">
         <button className={side === 'BUY' ? 'selected' : ''} onClick={() => setSide('BUY')}>
           Купить КУМ
@@ -135,8 +147,9 @@ export function P2pBook() {
         }}
       >
         <label>
-          Количество от
+          Количество
           <input
+            placeholder="От 1 КУМ"
             type="number"
             min="1"
             value={quantity}
@@ -145,9 +158,16 @@ export function P2pBook() {
         </label>
         <label>
           Цена за КУМ
-          <input type="number" min="1" value={price} onChange={(e) => setPrice(e.target.value)} />
+          <input
+            placeholder="Любая"
+            type="number"
+            min="1"
+            value={price}
+            onChange={(e) => setPrice(e.target.value)}
+          />
         </label>
         <button>Применить</button>
+        <span className="p2p-sort">Цена: по {side === 'BUY' ? 'возрастанию' : 'убыванию'} ↓</span>
       </form>
       <Notice error={error} />
       {loading ? (
@@ -176,7 +196,9 @@ export function P2pBook() {
       ) : (
         <div className="p2p-panel">
           <h2>Нет подходящих заявок</h2>
+          <p>Попробуйте изменить количество или убрать ограничение цены.</p>
           <button
+            className="p2p-primary"
             onClick={() => {
               setQuantity('');
               setPrice('');
@@ -187,7 +209,13 @@ export function P2pBook() {
           </button>
         </div>
       )}
-      <button onClick={() => void load()}>Обновить</button>
+      <div className="p2p-footer">
+        <p>Заявки исполняются целиком. Только игровые расчёты, без банковских переводов.</p>
+        <div className="p2p-nav">
+          <Link to="/p2p/trades">Мои сделки</Link>
+          <button onClick={() => void load()}>Обновить</button>
+        </div>
+      </div>
     </Layout>
   );
 }
@@ -269,19 +297,29 @@ export function P2pCreate() {
           </button>
           <Link to="/p2p">Отмена</Link>
         </form>
-        <aside className="p2p-panel">
+        <aside className="p2p-summary" aria-live="polite">
           <h2>Итого</h2>
-          <strong>{valid ? money(Number(quantity) * Number(price)) : '—'}</strong>
-          <p>
-            В резерве до сделки{' '}
-            {side === 'SELL'
-              ? quantity + ' КУМ'
-              : valid
-                ? money(Number(quantity) * Number(price))
-                : '—'}
-            .
-          </p>
-          <p>Заявка действует 24 часа.</p>
+          <strong className="p2p-total">
+            {valid ? money(Number(quantity) * Number(price)) : '—'}
+          </strong>
+          <dl>
+            <div>
+              <dt>В резерве до сделки</dt>
+              <dd>
+                {valid
+                  ? side === 'SELL'
+                    ? quantity + ' КУМ'
+                    : money(Number(quantity) * Number(price))
+                  : '—'}
+              </dd>
+            </div>
+            <div>
+              <dt>Срок заявки</dt>
+              <dd>24 часа</dd>
+            </div>
+          </dl>
+          <p>Резерв нельзя потратить в игре.</p>
+          <p>После отмены он снова доступен.</p>
         </aside>
       </div>
     </Layout>
