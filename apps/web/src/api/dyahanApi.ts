@@ -98,7 +98,12 @@ export async function request<T>(
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
+    window.dispatchEvent(new Event('dyahan:connection-lost'));
     throw new ApiError('Не удалось связаться с сервером', 0, 'NETWORK_ERROR');
+  }
+
+  if ([502, 504].includes(response.status)) {
+    window.dispatchEvent(new Event('dyahan:connection-lost'));
   }
 
   if (response.status === 204) {

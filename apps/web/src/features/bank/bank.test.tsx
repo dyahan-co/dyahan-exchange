@@ -51,6 +51,16 @@ beforeEach(() => {
 });
 
 describe('bank', () => {
+  it('shows S05 when the loan is overdue', async () => {
+    vi.mocked(dyahanApi.activeLoan).mockResolvedValue({
+      ...loan,
+      status: 'OVERDUE',
+      dueAt: new Date(Date.now() - 60000).toISOString(),
+    });
+    renderPage(<BankActiveLoanPage />);
+    expect(await screen.findByRole('heading', { name: 'Кредит просрочен' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Перейти к погашению' })).toBeInTheDocument();
+  });
   it('issues a loan after consent', async () => {
     vi.mocked(dyahanApi.issueLoan).mockResolvedValue(loan);
     renderPage(<BankConditionsPage />);

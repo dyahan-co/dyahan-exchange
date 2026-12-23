@@ -1,0 +1,83 @@
+.interface-state {
+  padding-top: 20px;
+}
+
+.interface-state h1 {
+  margin: 12px 0 32px;
+  color: #fff;
+  font-size: clamp(36px, 4vw, 56px);
+  font-weight: 400;
+}
+
+.interface-state-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 34%);
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  border-top: 1px solid #303030;
+  padding: clamp(24px, 4vw, 64px) 0;
+}
+
+.interface-state-copy h2 {
+  margin: 0 0 24px;
+  color: #ddd;
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 400;
+}
+
+.interface-state-copy .interface-state-scam {
+  color: #ff5058;
+}
+
+.interface-state-copy p {
+  margin: 0 0 14px;
+  color: #eee;
+  font-size: clamp(17px, 1.6vw, 24px);
+}
+
+.interface-state-copy .interface-state-note {
+  color: #aaa;
+  font-size: 15px;
+}
+
+.interface-state-copy .bank-action {
+  width: min(100%, 300px);
+  margin-top: 26px;
+}
+
+.interface-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.interface-state-secondary {
+  color: #ffe15a;
+}
+
+.interface-state-image {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  justify-self: center;
+}
+
+@media (width <= 650px) {
+  .interface-state-body {
+    grid-template-columns: 1fr;
+  }
+
+  .interface-state-image {
+    max-width: 260px;
+    grid-row: 1;
+  }
+}
+
+.connection-state-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: auto;
+  background: #101010;
+}
