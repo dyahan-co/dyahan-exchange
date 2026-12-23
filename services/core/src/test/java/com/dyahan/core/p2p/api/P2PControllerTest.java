@@ -49,7 +49,7 @@ class P2PControllerTest {
   @Test
   void convertsDrubToMinorUnitsAndReturnsOrderDetails() throws Exception {
     UUID ownerId = UUID.randomUUID();
-    P2POrder order = order(ownerId, 5, 4_210);
+    P2POrder order = order(ownerId, 5, 4_210, "Только обмен в игре");
     when(currentUserResolver.requireUserId("Bearer session"))
       .thenReturn(ownerId);
     when(p2pService.createOrder(
@@ -57,6 +57,7 @@ class P2PControllerTest {
       P2POrderSide.SELL_KUM,
       5,
       4_210,
+      "Только обмен в игре",
       "create-1"
     )).thenReturn(order);
 
@@ -65,11 +66,12 @@ class P2PControllerTest {
         .header("Idempotency-Key", "create-1")
         .contentType("application/json")
         .content("""
-          {"side":"SELL_KUM","quantityKum":5,"priceDrub":42.10}
+          {"side":"SELL_KUM","quantityKum":5,"priceDrub":42.10,"comment":"Только обмен в игре"}
           """))
       .andExpect(status().isCreated())
       .andExpect(jsonPath("$.ownerId").value(ownerId.toString()))
       .andExpect(jsonPath("$.ownerNickname").value("market-maker"))
+      .andExpect(jsonPath("$.comment").value("Только обмен в игре"))
       .andExpect(jsonPath("$.priceDrub").value(42.10))
       .andExpect(jsonPath("$.totalDrub").value(210.50))
       .andExpect(jsonPath("$.status").value("OPEN"));
@@ -79,6 +81,7 @@ class P2PControllerTest {
       P2POrderSide.SELL_KUM,
       5,
       4_210,
+      "Только обмен в игре",
       "create-1"
     );
   }
@@ -167,11 +170,21 @@ class P2PControllerTest {
   }
 
   private P2POrder order(UUID ownerId, long quantity, long priceMinor) {
+    return order(ownerId, quantity, priceMinor, null);
+  }
+
+  private P2POrder order(
+    UUID ownerId,
+    long quantity,
+    long priceMinor,
+    String comment
+  ) {
     OffsetDateTime createdAt = OffsetDateTime.now();
     return new P2POrder(
       UUID.randomUUID(),
       ownerId,
       "market-maker",
+      comment,
       P2POrderSide.SELL_KUM,
       quantity,
       priceMinor,

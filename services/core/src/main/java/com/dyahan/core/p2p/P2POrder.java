@@ -25,6 +25,9 @@ public class P2POrder {
   @Column(name = "owner_nickname", nullable = false, updatable = false, length = 24)
   private String ownerNickname;
 
+  @Column(updatable = false, length = 500)
+  private String comment;
+
   @Enumerated(EnumType.STRING)
   @Column(nullable = false, updatable = false, length = 16)
   private P2POrderSide side;
@@ -66,12 +69,44 @@ public class P2POrder {
     OffsetDateTime createdAt,
     OffsetDateTime expiresAt
   ) {
+    this(
+      id,
+      ownerId,
+      ownerNickname,
+      null,
+      side,
+      quantityKum,
+      priceDrubMinor,
+      holdId,
+      createdAt,
+      expiresAt
+    );
+  }
+
+  public P2POrder(
+    UUID id,
+    UUID ownerId,
+    String ownerNickname,
+    String comment,
+    P2POrderSide side,
+    long quantityKum,
+    long priceDrubMinor,
+    UUID holdId,
+    OffsetDateTime createdAt,
+    OffsetDateTime expiresAt
+  ) {
     this.id = Objects.requireNonNull(id, "Не указан ID заявки");
     this.ownerId = Objects.requireNonNull(ownerId, "Не указан владелец заявки");
     this.ownerNickname = Objects.requireNonNull(
       ownerNickname,
       "Не указано имя владельца заявки"
     );
+    if (comment != null && comment.length() > 500) {
+      throw new IllegalArgumentException(
+        "Комментарий заявки не должен превышать 500 символов"
+      );
+    }
+    this.comment = comment;
     this.side = Objects.requireNonNull(side, "Не указана сторона заявки");
     this.holdId = Objects.requireNonNull(holdId, "Не указан резерв заявки");
     this.createdAt = Objects.requireNonNull(createdAt, "Не указано время создания");
@@ -138,6 +173,10 @@ public class P2POrder {
 
   public String getOwnerNickname() {
     return ownerNickname;
+  }
+
+  public String getComment() {
+    return comment;
   }
 
   public P2POrderSide getSide() {

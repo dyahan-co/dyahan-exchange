@@ -56,6 +56,7 @@ public class P2PController {
       request.side(),
       request.quantityKum(),
       priceMinor,
+      request.comment(),
       idempotencyKey
     );
     return orderResponse(order);
@@ -140,6 +141,7 @@ public class P2PController {
       order.getId(),
       order.getOwnerId(),
       order.getOwnerNickname(),
+      order.getComment(),
       order.getSide(),
       order.getQuantityKum(),
       fromMinor(order.getPriceDrubMinor()),
@@ -185,6 +187,7 @@ public class P2PController {
     UUID orderId,
     UUID ownerId,
     String ownerNickname,
+    String comment,
     P2POrderSide side,
     long quantityKum,
     BigDecimal priceDrub,

@@ -1,26 +1,88 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import { Shell } from '../app/Shell';
 import { MiniBalance } from '../components/MiniBalance';
 import { session } from '../auth/session';
+import { refreshP2PBalance } from '../features/p2p/balance';
+import { P2PApiError, p2pApi, type P2PSide } from '../features/p2p/api';
+import { decimalCents, formatCents } from '../features/p2p/format';
+import type { AppStore } from '../store';
 import './feature-pages.css';
 
 export default function P2PCreateOrderPage() {
+  const navigate = useNavigate();
+  const dispatch = useDispatch<AppStore['dispatch']>();
   const [tabIndex, setTabIndex] = useState(0);
   const [quantity, setQuantity] = useState('10');
   const [price, setPrice] = useState('42,00');
-  const [condition, setCondition] = useState('Контрагент на связи. Без третьих лиц.');
+  const [comment, setComment] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestKey = useRef<string | null>(null);
 
-  const qtyNum = parseFloat(quantity.replace(',', '.')) || 0;
-  const priceNum = parseFloat(price.replace(',', '.')) || 0;
-  const total = (qtyNum * priceNum).toLocaleString('ru-RU', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
+  const parsedQuantity = /^\d+$/.test(quantity) ? Number(quantity) : 0;
+  const qtyNum = Number.isSafeInteger(parsedQuantity) ? parsedQuantity : 0;
+  const priceCents = decimalCents(price) ?? 0;
+  const total = formatCents(BigInt(qtyNum) * BigInt(priceCents));
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    console.log({ quantity, price, condition });
+    if (!session.getToken()) {
+      navigate('/login', { state: { from: '/p2p/create' } });
+      return;
+    }
+
+    if (!Number.isInteger(qtyNum) || qtyNum < 1 || qtyNum > 1_000_000) {
+      setError('Количество должно быть целым числом от 1 до 1 000 000 КУМ.');
+      return;
+    }
+    if (priceCents < 1 || priceCents > 999_999_999_999) {
+      setError('Укажите цену от 0,01 до 9 999 999 999,99 дР с точностью до копейки.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    requestKey.current ??= crypto.randomUUID();
+
+    try {
+      const side: P2PSide = tabIndex === 0 ? 'SELL_KUM' : 'BUY_KUM';
+      await p2pApi.createOrder(
+        {
+          side,
+          quantityKum: qtyNum,
+          priceDrub: priceCents / 100,
+          comment: comment.trim() || null,
+        },
+        requestKey.current,
+      );
+      requestKey.current = null;
+      let notice = 'Заявка опубликована.';
+      try {
+        await refreshP2PBalance(dispatch);
+      } catch (balanceError) {
+        const detail = balanceError instanceof Error ? balanceError.message : 'ошибка сервера.';
+        notice += ` Не удалось обновить баланс: ${detail}`;
+      }
+      navigate('/p2p', { state: { notice } });
+    } catch (requestError) {
+      setError(
+        requestError instanceof Error
+          ? requestError.message
+          : 'Не удалось создать заявку. Попробуйте ещё раз.',
+      );
+
+      if (
+        requestError instanceof P2PApiError &&
+        requestError.status >= 400 &&
+        requestError.status < 500
+      ) {
+        requestKey.current = null;
+      }
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -64,9 +126,10 @@ export default function P2PCreateOrderPage() {
               <label>
                 Количество КУМ
                 <input
-                  inputMode="decimal"
+                  inputMode="numeric"
                   value={quantity}
                   onChange={(event) => setQuantity(event.target.value)}
+                  aria-describedby="p2p-order-limits"
                   required
                 />
               </label>
@@ -80,15 +143,29 @@ export default function P2PCreateOrderPage() {
                 />
               </label>
               <label>
-                Условия заявки
+                Комментарий к заявке (необязательно)
                 <textarea
+                  value={comment}
+                  onChange={(event) => setComment(event.target.value)}
+                  maxLength={500}
                   rows={4}
-                  value={condition}
-                  onChange={(event) => setCondition(event.target.value)}
+                  aria-describedby="p2p-order-comment-limit"
                 />
               </label>
-              <button className="feature-button primary" type="submit">
-                Опубликовать заявку <span aria-hidden="true">↗</span>
+              <p id="p2p-order-comment-limit" className="p2p-summary-note">
+                До 500 символов. Комментарий увидят другие участники рынка.
+              </p>
+              <p id="p2p-order-limits" className="p2p-summary-note">
+                Заявка действует 24 часа.
+              </p>
+              {error && (
+                <p className="form-message" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="feature-button primary" type="submit" disabled={submitting}>
+                {submitting ? 'Публикуем…' : 'Опубликовать заявку'}{' '}
+                {!submitting && <span aria-hidden="true">↗</span>}
               </button>
             </form>
           </section>
@@ -102,7 +179,7 @@ export default function P2PCreateOrderPage() {
 
             <div className="p2p-summary-row">
               <span>В резерве до сделки</span>
-              <strong>{qtyNum} КУМ</strong>
+              <strong>{qtyNum.toLocaleString('ru-RU')} КУМ</strong>
             </div>
             <div className="p2p-summary-row">
               <span>Срок заявки</span>

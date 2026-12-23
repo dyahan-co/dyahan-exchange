@@ -84,8 +84,36 @@ public class P2PService {
     long priceDrubMinor,
     String idempotencyKey
   ) {
+    return createOrder(
+      ownerId,
+      side,
+      quantityKum,
+      priceDrubMinor,
+      null,
+      idempotencyKey
+    );
+  }
+
+  @Transactional
+  public P2POrder createOrder(
+    UUID ownerId,
+    P2POrderSide side,
+    long quantityKum,
+    long priceDrubMinor,
+    String comment,
+    String idempotencyKey
+  ) {
     Objects.requireNonNull(side, "Не указана сторона заявки");
     validateIdempotencyKey(idempotencyKey);
+    String normalizedComment = comment == null ? null : comment.trim();
+    if (normalizedComment != null && normalizedComment.length() > 500) {
+      throw new IllegalArgumentException(
+        "Комментарий заявки не должен превышать 500 символов"
+      );
+    }
+    if (normalizedComment != null && normalizedComment.isEmpty()) {
+      normalizedComment = null;
+    }
     if (quantityKum <= 0
       || quantityKum > MAX_ORDER_QUANTITY_KUM
       || priceDrubMinor <= 0) {
@@ -95,9 +123,10 @@ public class P2PService {
     }
 
     long totalDrubMinor = Math.multiplyExact(quantityKum, priceDrubMinor);
+    String request = CREATE_ORDER + "|" + ownerId + "|" + side + "|"
+      + quantityKum + "|" + priceDrubMinor;
     String requestHash = hash(
-      CREATE_ORDER + "|" + ownerId + "|" + side + "|" + quantityKum
-        + "|" + priceDrubMinor
+      normalizedComment == null ? request : request + "|" + normalizedComment
     );
 
     User owner = lockUser(ownerId);
@@ -137,6 +166,7 @@ public class P2PService {
       orderId,
       ownerId,
       owner.getNickname(),
+      normalizedComment,
       side,
       quantityKum,
       priceDrubMinor,

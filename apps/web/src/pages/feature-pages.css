@@ -918,6 +918,14 @@
   line-height: 1.5;
 }
 
+.p2p-order-comment {
+  margin: 8px 0 0;
+  color: #d7d7d7;
+  font-size: 11px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .p2p-rate,
 .p2p-order-total > strong {
   font-size: 13px;
