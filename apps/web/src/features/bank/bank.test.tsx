@@ -7,7 +7,7 @@ import { session } from '../../auth/session';
 import { makeStore } from '../../store';
 import { BankConditionsPage } from '../../pages/BankConditionsPage';
 import { BankActiveLoanPage } from '../../pages/BankActiveLoanPage';
-import { BankBoardPage } from '../../pages/BankBoardPage';
+import { ShameboardPage } from '../../pages/ShameboardPage';
 
 vi.mock('../../api/dyahanApi', () => ({
   ApiError: class ApiError extends Error {},
@@ -60,10 +60,18 @@ describe('bank', () => {
     renderPage(<BankActiveLoanPage />);
     expect(await screen.findByRole('heading', { name: 'Кредит просрочен' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Перейти к погашению' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Доска позора' })).toHaveAttribute(
+      'href',
+      '/shameboard',
+    );
   });
   it('issues a loan after consent', async () => {
     vi.mocked(dyahanApi.issueLoan).mockResolvedValue(loan);
     renderPage(<BankConditionsPage />);
+    expect(screen.getByRole('link', { name: 'доску позора' })).toHaveAttribute(
+      'href',
+      '/shameboard',
+    );
     const button = screen.getByRole('button', { name: 'Взять 10 КУМ' });
     expect(button).toBeDisabled();
     await screen.findByText('Доступно 0 КУМ · для выдачи нужен ноль');
@@ -83,9 +91,20 @@ describe('bank', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Недостаточно средств');
   });
 
+  it('links the active loan rules to the standalone shameboard', async () => {
+    vi.mocked(dyahanApi.activeLoan).mockResolvedValue(loan);
+    renderPage(<BankActiveLoanPage />);
+
+    expect(await screen.findByRole('heading', { name: /10 КУМ/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'доску позора' })).toHaveAttribute(
+      'href',
+      '/shameboard',
+    );
+  });
+
   it('renders the public board', async () => {
     vi.mocked(dyahanApi.bankBoard).mockResolvedValue([{ nickname: 'player', dueAt: loan.dueAt }]);
-    renderPage(<BankBoardPage />);
+    renderPage(<ShameboardPage />);
     expect(await screen.findByRole('heading', { name: 'player' })).toBeInTheDocument();
   });
   it('loads the next page of the public board', async () => {
@@ -96,7 +115,7 @@ describe('bank', () => {
     vi.mocked(dyahanApi.bankBoard)
       .mockResolvedValueOnce(first)
       .mockResolvedValueOnce([{ nickname: 'next', dueAt: loan.dueAt }]);
-    renderPage(<BankBoardPage />);
+    renderPage(<ShameboardPage />);
     await screen.findByText('player0');
     fireEvent.click(screen.getByRole('button', { name: 'Загрузить ещё' }));
     expect(

@@ -19,6 +19,7 @@ export function Shell({ children }: { children: ReactNode }) {
     pathname.startsWith('/roulette') ||
     pathname.startsWith('/slop-duel');
   const bank = pathname.startsWith('/bank');
+  const shameboard = pathname === '/shameboard';
 
   useEffect(() => {
     function updateUser() {
@@ -39,7 +40,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const avatar = user ? Array.from(user.nickname.trim())[0]?.toLocaleUpperCase('ru-RU') || 'И' : '';
 
   return (
-    <div className={`prototype-shell ${market ? 'market-shell' : 'account-shell'}`}>
+    <div className={`prototype-shell ${market || shameboard ? 'market-shell' : 'account-shell'}`}>
       <div className="design-frame shell-frame">
         <header className="site-header">
           <Link to={marketPath} className="brand" aria-label="Дяхан Exchange — рынок">
@@ -62,7 +63,13 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link className={bank ? 'active' : ''} to="/bank">
               Банк
             </Link>
-            <Link to="/market#community">Сообщество</Link>
+            <Link
+              className={shameboard ? 'active' : ''}
+              to="/shameboard"
+              aria-current={shameboard ? 'page' : undefined}
+            >
+              Доска позора
+            </Link>
           </nav>
 
           {user ? (

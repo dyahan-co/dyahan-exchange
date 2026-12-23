@@ -5,13 +5,14 @@ import { Shell } from '../app/Shell';
 import { MiniBalance } from '../components/MiniBalance';
 import { session } from '../auth/session';
 import type { RootState } from '../store';
+import { useBankLoan } from '../features/bank/useBankLoan';
 import './feature-pages.css';
 
 const filters = [
   { id: 'all', label: 'Все операции' },
   { id: 'games', label: 'Игры' },
   { id: 'p2p', label: 'P2P' },
-  { id: 'credit', label: 'Демо-баланс' },
+  { id: 'credit', label: 'Кредит' },
 ] as const;
 
 type Filter = (typeof filters)[number]['id'];
@@ -19,6 +20,7 @@ type Filter = (typeof filters)[number]['id'];
 export function ProfilePage() {
   const navigate = useNavigate();
   const { available, availableDr, reserved } = useSelector((state: RootState) => state.balance);
+  const { loan, loading: loanLoading, error: loanError } = useBankLoan();
   const [filter, setFilter] = useState<Filter>('all');
   const [loggingOut, setLoggingOut] = useState(false);
   const nickname = session.getUser()?.nickname ?? 'Игрок';
@@ -82,14 +84,28 @@ export function ProfilePage() {
           </article>
           <article className="balance-card credit-card">
             <span>КРЕДИТ</span>
-            <strong>—</strong>
-            <p>Нет данных о кредитных операциях</p>
+            <strong>
+              {loanLoading
+                ? 'Проверяем…'
+                : loanError
+                  ? 'Недоступен'
+                  : loan?.status === 'OVERDUE'
+                    ? 'Просрочен'
+                    : loan
+                      ? `${loan.amount} КУМ`
+                      : 'Нет долга'}
+            </strong>
+            <p>
+              {loanLoading
+                ? 'Загружаем статус кредита'
+                : loanError
+                  ? 'Не удалось загрузить статус кредита'
+                  : loan
+                    ? 'Есть непогашенный кредит'
+                    : 'Активных кредитов нет'}
+            </p>
           </article>
         </section>
-        <p className="profile-data-note" role="note">
-          Баланс пока отображает локальное состояние приложения. История и данные кошелька появятся
-          после подключения API кошелька.
-        </p>
         <section className="transactions-section" aria-labelledby="transactions-title">
           <div className="feature-section-heading">
             <div>
