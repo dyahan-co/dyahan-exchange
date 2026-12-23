@@ -37,7 +37,9 @@ export class GuessQuestionAdminApiController {
     const form = new FormData();
     form.append(
       'image',
-      new Blob([new Uint8Array(image.buffer)], { type: image.mimetype || 'application/octet-stream' }),
+      new Blob([new Uint8Array(image.buffer)], {
+        type: image.mimetype || 'application/octet-stream',
+      }),
       image.originalname || 'image',
     );
     form.append('answer', body?.answer ?? '');
