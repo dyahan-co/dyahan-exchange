@@ -44,7 +44,7 @@ flowchart LR
 | пользователь, роли, статус | Spring/PostgreSQL | нельзя доверять клиенту |
 | баланс и долг | append-only ledger в PostgreSQL | аудит и атомарные выплаты |
 | P2P-ордер и резерв | Spring/PostgreSQL | защита от double spend |
-| активная дуэль, presence | Redis + периодический snapshot | быстрое live-состояние и reconnect |
+| активная дуэль, ставки и дедлайны | PostgreSQL с блокировками строк | долговечность, reconnect и атомарный расчёт с ledger |
 | изображения мемов/слопа | object storage; в БД только metadata | большие бинарные объекты отдельно |
 | график в UI | Redux cache + Web Worker | быстрый render; сервер присылает события |
 | настройки звука/P2P-режима | localStorage | локальное предпочтение, не ценное состояние |
@@ -78,29 +78,39 @@ sequenceDiagram
 
 Скрытое название, словарь допустимых синонимов и точный порог совпадения клиенту не отправляются. До закрытия раунда ответы не попадают в аналитику и логи браузера.
 
-## Критический поток: real-time дуэль
+## Критический поток: слоп-дуэль
+
+При создании очереди Core выбирает активную запись `guess_questions` и сохраняет её ID в дуэли. Для дуэли используется только её изображение; ответ и подсказка остаются частью слоп-угадайки. Ответы игроков — их собственные промпты, а не текст задания.
 
 ```mermaid
 sequenceDiagram
     participant A as Игрок A
-    participant G as NestJS WS
-    participant R as Redis
+    participant UI as React UI
+    participant G as NestJS gateway
     participant C as Spring Core
-    participant B as Игрок B / зрители
+    participant DB as PostgreSQL
+    participant B as Игрок B / зритель
 
-    A->>G: duel:queue
-    B->>G: duel:queue
-    G->>R: atomic match
-    G-->>A: duel:started(serverDeadline)
-    G-->>B: duel:started(serverDeadline)
-    A->>G: duel:answer
-    B->>G: duel:answer / votes
-    G->>R: publish events
-    G->>C: settle duel(idempotencyKey)
-    C-->>G: winner + balance changes
-    G-->>A: duel:settled
-    G-->>B: duel:settled
+    A->>UI: Встать в очередь
+    UI->>G: POST /api/v1/duels/queue
+    G->>C: Проксировать запрос и авторизацию
+    C->>DB: Зарезервировать ставку и найти соперника под блокировкой
+    C-->>UI: Состояние дуэли и serverDeadline
+    loop Пока дуэль активна
+        UI->>G: GET /api/v1/duels/{id}
+        G->>C: Проксировать запрос
+        C->>DB: Прочитать актуальную стадию
+        C-->>UI: Стадия, дедлайн и доступные данные
+    end
+    A->>G: POST /api/v1/duels/{id}/answers
+    B->>G: POST /api/v1/duels/{id}/answers или /votes
+    G->>C: Проверить ответ или голос
+    C->>DB: Заблокировать дуэль, обновить состояние
+    C->>DB: Рассчитать исход и записать сбалансированный ledger
+    C-->>UI: Результат и актуальный баланс
 ```
+
+Игровое состояние и дедлайны авторитетны на сервере. Текущий UI обновляет их HTTP-polling-ом; WebSocket-события для дуэлей остаются возможным улучшением, но не требуются для восстановления состояния после reconnect.
 
 ## Переписывание сообщения в P2P-стиль
 
@@ -116,7 +126,10 @@ sequenceDiagram
 - `GET /me` — профиль, статус, доступный/зарезервированный баланс.
 - `POST /guess-rounds` — начать раунд.
 - `POST /guess-rounds/{id}/answers` — проверить ответ и вернуть settlement.
+- `POST /api/v1/duels/queue` и `POST /api/v1/duels/queue/cancel` — вход/выход из очереди.
+- `GET /api/v1/duels/active`, `GET /api/v1/duels/open`, `GET /api/v1/duels/{id}` — восстановить текущую игру, найти открытые дуэли или прочитать игру.
+- `POST /api/v1/duels/{id}/answers` и `POST /api/v1/duels/{id}/votes` — отправить ответ или зрительский голос.
 - `GET /market/candles?interval=...` — начальный ряд графика.
-- `WS /live` — `price.tick`, `balance.changed`, `duel.*`, `order.*`.
+- `WS /live` — `price.tick`, `balance.changed`, `order.*`; состояние дуэли пока синхронизируется HTTP-polling-ом.
 
 OpenAPI является контрактом HTTP API и источником генерации TypeScript/Java моделей. События WebSocket версионируются отдельно (`eventVersion`).

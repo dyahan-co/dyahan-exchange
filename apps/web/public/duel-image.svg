@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" role="img" aria-labelledby="title">
+  <title id="title">Арена слоп-дуэлей</title>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#292116"/>
+      <stop offset=".52" stop-color="#11110e"/>
+      <stop offset="1" stop-color="#070707"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0" stop-color="#ffe266"/>
+      <stop offset="1" stop-color="#db8e00"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop offset="0" stop-color="#ffce31" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ffce31" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="560" fill="url(#sky)"/>
+  <circle cx="485" cy="275" r="290" fill="url(#glow)"/>
+  <path d="M0 400 150 332l114 47 140-100 128 94 115-68 166 62 147-83v276H0Z" fill="#17150f"/>
+  <path d="m0 484 169-102 146 86 135-106 138 92 130-75 242 91v90H0Z" fill="#0b0b0a"/>
+  <g fill="none" stroke="#ffd400" stroke-opacity=".6">
+    <path d="M85 435 85 168l79 44v224M823 428V150l-78 45v245" stroke-width="5"/>
+    <path d="m84 178 80-50 80 46M744 194l79-53 76 41" stroke-width="4"/>
+    <path d="M156 340h186m-186-36h186m-186-36h186m-186-36h186" stroke-opacity=".14"/>
+    <path d="M598 348h190m-190-36h190m-190-36h190m-190-36h190" stroke-opacity=".14"/>
+  </g>
+  <g fill="#ffd400" opacity=".8">
+    <path d="m110 178 18-11 20 12v35l-20-12-18 10Zm680 17 20-12 18 11v35l-18-11-20 12Z"/>
+    <circle cx="188" cy="137" r="5"/><circle cx="230" cy="159" r="4"/>
+    <circle cx="729" cy="155" r="5"/><circle cx="770" cy="128" r="4"/>
+  </g>
+  <g transform="translate(480 294)">
+    <circle r="124" fill="#0a0a0a" stroke="url(#gold)" stroke-width="9"/>
+    <circle r="104" fill="#15130d" stroke="#ffd400" stroke-opacity=".35" stroke-width="2"/>
+    <path d="M-83 43q18-87 84-87t84 87l-29 47H-54Z" fill="#f3eee1"/>
+    <path d="M-46-48q13-52 50-52 42 0 55 54l-14 40-27 19-43-13-25-24Z" fill="#392719"/>
+    <path d="M-27-33q20 13 40 0m-48 18q34 15 64 0" fill="none" stroke="#1b110d" stroke-linecap="round" stroke-width="8"/>
+    <path d="m-77 79 32-37 34 31 25-32 44 38" fill="none" stroke="#e2a100" stroke-width="8"/>
+    <circle cx="68" cy="-56" r="36" fill="#d99808" stroke="#ffdc49" stroke-width="5"/>
+    <text x="68" y="-44" fill="#17120a" font-family="Georgia,serif" font-size="34" font-weight="bold" text-anchor="middle">K</text>
+    <path d="M-108 113h216" stroke="#ffd400" stroke-opacity=".65"/>
+    <text x="0" y="139" fill="#ffd400" font-family="Georgia,serif" font-size="17" font-weight="bold" text-anchor="middle">ARENA · 5 КУМ</text>
+  </g>
+  <g fill="#f4ead1" opacity=".7">
+    <circle cx="315" cy="108" r="2"/><circle cx="372" cy="80" r="2"/>
+    <circle cx="574" cy="106" r="2"/><circle cx="632" cy="78" r="2"/>
+    <circle cx="284" cy="177" r="2"/><circle cx="671" cy="179" r="2"/>
+  </g>
+</svg>

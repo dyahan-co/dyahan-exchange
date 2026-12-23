@@ -18,6 +18,8 @@ public class Hold {
   public static final String RELEASED = "RELEASED";
 
   public static final String ROULETTE_STAKE = "ROULETTE_STAKE";
+  public static final String DUEL_STAKE = "DUEL_STAKE";
+  public static final String DUEL_VOTE_STAKE = "DUEL_VOTE_STAKE";
 
   @Id
   @Column(nullable = false, updatable = false)

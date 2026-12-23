@@ -36,4 +36,17 @@ describe('App routes', () => {
       '/guess',
     );
   });
+
+  it('renders the slop duel at its dedicated route', () => {
+    render(
+      <Provider store={makeStore()}>
+        <MemoryRouter initialEntries={['/slop-duel']}>
+          <App />
+        </MemoryRouter>
+      </Provider>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Слоп-дуэли' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Войти' })).toHaveAttribute('href', '/login');
+  });
 });
