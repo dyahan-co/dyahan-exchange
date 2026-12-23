@@ -40,6 +40,8 @@ test('profile navigation opens the public shameboard and returns to the profile'
           availableDrMinor: '1200',
         },
       });
+    } else if (path.endsWith('/wallet/history')) {
+      await route.fulfill({ json: [] });
     } else if (path.endsWith('/bank/loans/active')) {
       await route.fulfill({ json: null });
     } else if (path.endsWith('/bank/loans/board')) {

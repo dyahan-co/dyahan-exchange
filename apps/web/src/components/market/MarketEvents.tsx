@@ -23,7 +23,7 @@ export function MarketEvents({ player = false }: { player?: boolean }) {
   return (
     <div className="last-event">
       <div className="event-heading">
-        <small>{player ? 'ПОСЛЕДНЕЕ СОБЫТИЕ' : 'ЛЕНТА РЫНКА · ДЕМО'}</small>
+        <small>{player ? 'ПОСЛЕДНЕЕ СОБЫТИЕ' : 'ЛЕНТА РЫНКА'}</small>
         {!player && (
           <button aria-label="Следующее событие" onClick={() => setOffset((v) => v + 1)}>
             ↻

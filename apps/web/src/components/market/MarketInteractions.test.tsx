@@ -1,4 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { Provider } from 'react-redux';
+import { makeStore } from '../../store';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameCards } from './GameCards';
@@ -13,9 +15,11 @@ afterEach(() => {
 describe('market interactions', () => {
   it('shows guest and player balance panels and toggles operation history', () => {
     const { unmount } = render(
-      <MemoryRouter>
-        <MarketAside />
-      </MemoryRouter>,
+      <Provider store={makeStore()}>
+        <MemoryRouter>
+          <MarketAside />
+        </MemoryRouter>
+      </Provider>,
     );
 
     expect(screen.getByRole('heading', { name: 'Попробовать бесплатно' })).toBeInTheDocument();
@@ -26,41 +30,41 @@ describe('market interactions', () => {
     unmount();
 
     render(
-      <MemoryRouter>
-        <MarketAside player />
-      </MemoryRouter>,
+      <Provider store={makeStore()}>
+        <MemoryRouter>
+          <MarketAside player />
+        </MemoryRouter>
+      </Provider>,
     );
     expect(screen.getByRole('heading', { name: 'Ваш баланс' })).toBeInTheDocument();
     expect(screen.queryByText('Награда за угадайку')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /История операций/ }));
-    expect(screen.getByText('Награда за угадайку')).toBeInTheDocument();
-    expect(screen.getByText('Резерв для сделки')).toBeInTheDocument();
+    expect(screen.getByText('Операций пока нет.')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /История операций/ }));
     expect(screen.queryByText('Награда за угадайку')).not.toBeInTheDocument();
   });
 
-  it('opens the demo preview and closes it from each answer', () => {
+  it('links to each game', () => {
     render(
       <MemoryRouter>
         <GameCards />
       </MemoryRouter>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: /Быстрый preview/ }));
-    expect(screen.getByText(/Что происходит на картинке/)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Паникует' }));
-    expect(screen.queryByText(/Что происходит на картинке/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Быстрый preview/ }));
-    fireEvent.click(screen.getByRole('button', { name: /Покупает ещё КУМ/ }));
-    expect(screen.queryByText(/Что происходит на картинке/)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Быстрый preview/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Уходит в отпуск' }));
-    expect(screen.queryByText(/Что происходит на картинке/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Играть в угадайку/ })).toHaveAttribute(
+      'href',
+      '/guess',
+    );
+    expect(screen.getByRole('link', { name: /Открыть рулетку/ })).toHaveAttribute(
+      'href',
+      '/roulette',
+    );
+    expect(screen.getByRole('link', { name: /Найти соперника/ })).toHaveAttribute(
+      'href',
+      '/slop-duel',
+    );
   });
 
   it('changes chart ranges, advances demo data and shows a candle tooltip', () => {
@@ -69,10 +73,10 @@ describe('market interactions', () => {
 
     for (const range of ['1 ч', '6 ч', '1 д', '1 н']) {
       fireEvent.click(screen.getByRole('button', { name: range }));
-      expect(screen.getByLabelText(`Демо-график КУМ за ${range}`)).toBeInTheDocument();
+      expect(screen.getByLabelText(`График КУМ за ${range}`)).toBeInTheDocument();
     }
 
-    const chart = screen.getByLabelText('Демо-график КУМ за 1 н');
+    const chart = screen.getByLabelText('График КУМ за 1 н');
     vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 480 } as DOMRect);
     fireEvent.mouseMove(chart, { clientX: 10 });
     expect(screen.getByText(/\d{2},\d{2} д₽/)).toBeInTheDocument();

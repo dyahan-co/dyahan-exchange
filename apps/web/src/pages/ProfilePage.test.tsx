@@ -40,6 +40,7 @@ beforeEach(() => {
     JSON.stringify({ userId: 'user-1', nickname: 'Daniil', role: 'PLAYER', status: 'ACTIVE' }),
   );
   vi.spyOn(dyahanApi, 'activeLoan').mockResolvedValue(null);
+  vi.spyOn(dyahanApi, 'walletHistory').mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -57,8 +58,9 @@ describe('ProfilePage', () => {
         (_, element) => element?.tagName === 'STRONG' && element.textContent === '17 д₽',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'История операций' })).toBeInTheDocument();
     expect(await screen.findByText('Нет долга')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Операций пока нет' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Операций пока нет' })).toBeInTheDocument();
   });
 
   it('shows the active credit state from the bank API', async () => {
@@ -77,7 +79,7 @@ describe('ProfilePage', () => {
 
   it('changes the empty state when filtering transaction categories', async () => {
     renderProfilePage();
-    await screen.findByText('Нет долга');
+    await screen.findByRole('heading', { name: 'Операций пока нет' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Игры' }));
     expect(screen.getByText('В разделе «Игры» пока нет операций.')).toBeInTheDocument();

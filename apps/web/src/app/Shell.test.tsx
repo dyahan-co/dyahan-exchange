@@ -39,7 +39,7 @@ describe('Shell', () => {
     );
 
     expect(screen.getByText('Market content')).toBeInTheDocument();
-    expect(screen.getByText(/Реальных платежей нет/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Чат' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Доска позора' })).toHaveAttribute(
       'href',
       '/shameboard',

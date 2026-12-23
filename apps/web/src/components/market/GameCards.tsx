@@ -1,9 +1,58 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-export function GameCards() {
-  const [preview, setPreview] = useState(false);
+const games = [
+  {
+    title: 'Слоп-угадайка',
+    description: 'Бесплатно · награда +1 КУМ',
+    action: 'Играть в угадайку',
+    path: '/guess',
+    icon: 'guess',
+  },
+  {
+    title: 'Мем-рулетка',
+    description: 'Ставка 2 КУМ · случайный исход',
+    action: 'Открыть рулетку',
+    path: '/roulette',
+    icon: 'roulette',
+  },
+  {
+    title: 'Слоп-дуэль',
+    description: 'Взнос 5 КУМ · банк 10 КУМ',
+    action: 'Найти соперника',
+    path: '/slop-duel',
+    icon: 'duel',
+  },
+];
 
+function GameIcon({ icon }: { icon: string }) {
+  return (
+    <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      {icon === 'guess' && (
+        <>
+          <rect x="7" y="9" width="26" height="22" rx="3" />
+          <circle cx="15" cy="16" r="2" />
+          <path d="m9 27 8-8 5 5 4-4 5 6" />
+        </>
+      )}
+      {icon === 'roulette' && (
+        <>
+          <circle cx="20" cy="20" r="13" />
+          <circle cx="20" cy="20" r="4" />
+          <path d="M20 7v9m0 8v9M7 20h9m8 0h9M11 11l6 6m6 6 6 6m0-18-6 6m-6 6-6 6" />
+        </>
+      )}
+      {icon === 'duel' && (
+        <>
+          <circle cx="15" cy="20" r="9" />
+          <circle cx="25" cy="20" r="9" />
+          <path d="m18 13 4 14" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+export function GameCards() {
   return (
     <section className="games" id="games">
       <div className="section-title">
@@ -11,77 +60,28 @@ export function GameCards() {
           <span className="eyebrow">АРЕНА ИГР</span>
           <h2>Выбери свой способ заработать</h2>
         </div>
-
         <Link className="section-caption section-more" to="/games">
           Все игры <b>↗</b>
         </Link>
       </div>
-
       <div className="game-list">
-        <article>
-          <span className="game-index">01 / БЕЗ РИСКА</span>
-          <h3>Слоп-угадайка</h3>
-          <p>Бесплатно · награда +1 КУМ</p>
-
-          <Link className="game-action" to="/guess">
-            Играть в угадайку <b>↗</b>
-          </Link>
-
-          <button
-            type="button"
-            className="game-action preview-trigger"
-            onClick={() => setPreview((value) => !value)}
+        {games.map((game) => (
+          <article
+            key={game.path}
+            className={`game-tile game-tile-${game.icon}`}
+            id={game.icon === 'roulette' ? 'p2p' : undefined}
           >
-            Быстрый preview <b>⌄</b>
-          </button>
-        </article>
-
-        <article id="p2p">
-          <span className="game-index">02 / УДАЧА</span>
-          <h3>Мем-рулетка</h3>
-          <p>Ставка 2 КУМ · случайный исход</p>
-
-          <Link to="/roulette">
-            Открыть рулетку <b>↗</b>
-          </Link>
-        </article>
-
-        <article>
-          <span className="game-index">03 / СОПЕРНИКИ</span>
-          <h3>Слоп-дуэль</h3>
-          <p>Взнос 5 КУМ · банк 10 КУМ</p>
-
-          <Link to="/slop-duel">
-            Найти соперника <b>↗</b>
-          </Link>
-        </article>
+            <span className="game-tile-icon">
+              <GameIcon icon={game.icon} />
+            </span>
+            <h3>{game.title}</h3>
+            <p>{game.description}</p>
+            <Link className="game-action" to={game.path}>
+              {game.action} <b aria-hidden="true">↗</b>
+            </Link>
+          </article>
+        ))}
       </div>
-
-      {preview && (
-        <div className="game-preview">
-          <div>
-            <span className="eyebrow">МИНИ-РАУНД · ДЕМО</span>
-            <h3>Что происходит на картинке?</h3>
-            <p>Дяхан заметил, что рынок снова пошёл вверх. Как он реагирует?</p>
-          </div>
-
-          <div className="preview-actions">
-            <button type="button" onClick={() => setPreview(false)}>
-              Паникует
-            </button>
-
-            <button type="button" className="correct-answer" onClick={() => setPreview(false)}>
-              Покупает ещё КУМ <b>+1 КУМ</b>
-            </button>
-
-            <button type="button" onClick={() => setPreview(false)}>
-              Уходит в отпуск
-            </button>
-          </div>
-
-          <small>Демо-вопрос. Серверная проверка будет подключена отдельно.</small>
-        </div>
-      )}
     </section>
   );
 }

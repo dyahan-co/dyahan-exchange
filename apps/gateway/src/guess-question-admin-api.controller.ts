@@ -23,7 +23,7 @@ export class GuessQuestionAdminApiController {
   private readonly baseUrl = process.env.CORE_BASE_URL ?? 'http://localhost:8080';
 
   @Post()
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', { limits: { fileSize: 5 * 1024 * 1024, files: 1 } }))
   async add(
     @Headers('authorization') authorization: string | undefined,
     @UploadedFile() image: UploadedImage | undefined,

@@ -161,7 +161,7 @@ export function BankActiveLoanPage() {
                   disabled={repaying}
                   onClick={() => void resetDemo()}
                 >
-                  Сбросить долг в демо
+                  Сбросить долг
                 </button>
               )}
               {message && (

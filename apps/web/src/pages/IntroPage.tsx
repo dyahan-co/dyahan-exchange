@@ -41,7 +41,7 @@ export function IntroPage() {
             </h1>
             <p className="feature-lead">
               Начните с бесплатной угадайки, познакомьтесь с игровыми КУМ и посмотрите, как устроен
-              рынок. Никаких реальных платежей — только учебные сценарии.
+              рынок.
             </p>
             <div className="feature-actions">
               <Link className="feature-button primary" to="/guess">
