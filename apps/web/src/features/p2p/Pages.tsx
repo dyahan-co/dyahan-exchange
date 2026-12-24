@@ -402,6 +402,7 @@ export function P2pTrade() {
             <p>{statuses[trade.status] ?? trade.status}</p>
             <p>До завершения: {new Date(trade.expiresAt).toLocaleString('ru-RU')}</p>
             <p>Условия: {trade.offer.terms || 'Без дополнительных условий'}</p>
+            <Link to={'/chat/trade/' + id}>Открыть чат сделки ↗</Link>
             <p>Автор: {trade.makerConfirmed ? 'подтвердил' : 'ожидается подтверждение'}</p>
             <p>Участник: {trade.takerConfirmed ? 'подтвердил' : 'ожидается подтверждение'}</p>
             {trade.status === 'ACTIVE' && (

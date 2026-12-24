@@ -9,6 +9,7 @@ import { AppService } from './app.service.js';
 import { CoreApiController } from './core-api.controller.js';
 import { CoreApiService } from './core-api.service.js';
 import { RouletteApiController } from './roulette-api.controller.js';
+import { ChatApiController } from './chat-api.controller.js';
 
 @Module({
   imports: [],
@@ -18,6 +19,7 @@ import { RouletteApiController } from './roulette-api.controller.js';
     WalletHistoryApiController,
     BankApiController,
     P2pApiController,
+    ChatApiController,
     AppController,
     CoreApiController,
     RouletteApiController,

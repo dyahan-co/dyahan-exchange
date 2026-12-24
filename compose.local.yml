@@ -28,6 +28,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/dyahan
       DB_USERNAME: dyahan
       DB_PASSWORD: ${DB_PASSWORD:-dyahan_local}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-openai/gpt-oss-20b}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.groq.com/openai/v1}
       BANK_DEMO_RESET_ENABLED: ${BANK_DEMO_RESET_ENABLED:-false}
       REDIS_HOST: redis
       GUESS_IMAGES_LOCAL_BASE_URL: /guess-images
