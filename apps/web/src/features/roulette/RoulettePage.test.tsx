@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { balanceChanged } from '../../store/balanceSlice';
 import { makeStore } from '../../store';
 import {
@@ -115,9 +115,16 @@ function renderPage() {
 }
 
 beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   vi.mocked(syncRoulette).mockReset();
   vi.mocked(startRound).mockReset();
   vi.mocked(revealRound).mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
 });
 
 describe('RoulettePage', () => {
@@ -135,6 +142,16 @@ describe('RoulettePage', () => {
     resolve(idle());
 
     expect(await screen.findByRole('button', { name: 'Крутить за 2 КУМ' })).toBeEnabled();
+  });
+
+  it('shows the entry clip and allows closing it', async () => {
+    vi.mocked(syncRoulette).mockResolvedValueOnce(idle());
+    const { container } = renderPage();
+
+    expect(container.querySelector('video')).toHaveAttribute('src', '/roulette-media/entry.mp4');
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(container.querySelector('video')).toBeNull();
+    await screen.findByRole('button', { name: 'Крутить за 2 КУМ' });
   });
 
   it('updates KUM without overwriting DRUB', async () => {
@@ -181,9 +198,11 @@ describe('RoulettePage', () => {
       vi.mocked(startRound).mockResolvedValueOnce(pending());
       vi.mocked(revealRound).mockResolvedValueOnce(settled(outcome));
 
-      const { store } = renderPage();
+      const { store, container } = renderPage();
 
       fireEvent.click(await screen.findByRole('button', { name: 'Крутить за 2 КУМ' }));
+      expect(container.querySelector('audio')).toHaveAttribute('src', '/roulette-media/spin.m4a');
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
 
       await waitFor(() => {
         expect(revealRound).toHaveBeenCalledWith('round-1');
@@ -198,6 +217,10 @@ describe('RoulettePage', () => {
 
       expect(await screen.findByText(/^Выпало /)).toHaveTextContent(
         outcome === 'green' ? '7' : outcome === 'loss' ? '6' : '5',
+      );
+      expect(container.querySelector('video')).toHaveAttribute(
+        'src',
+        `/roulette-media/${outcome === 'win' ? 'win' : 'loss'}.mp4`,
       );
 
       expect(store.getState().balance.reserved).toBe(0);
