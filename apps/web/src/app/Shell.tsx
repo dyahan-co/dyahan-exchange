@@ -60,7 +60,9 @@ export function Shell({ children }: { children: ReactNode }) {
             <Link className={pathname.startsWith('/p2p') ? 'active' : ''} to="/p2p">
               P2P
             </Link>
-            <Link to="/market#chat">Чат</Link>
+            <Link className={pathname.startsWith('/chat') ? 'active' : ''} to="/chat">
+              Чат
+            </Link>
             <Link className={bank ? 'active' : ''} to="/bank">
               Банк
             </Link>
