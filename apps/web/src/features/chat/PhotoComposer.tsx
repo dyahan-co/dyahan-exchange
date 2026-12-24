@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { chatApi, type Message } from './api';
-
+import { createMessageId } from './createMessageId';
 const MAX_BYTES = 5 * 1024 * 1024;
 
 function readBase64(file: File): Promise<string> {
@@ -80,7 +80,7 @@ export function PhotoComposer({
     setFile(selected);
     pending.current = {
       file: selected,
-      clientId: crypto.randomUUID(),
+      clientId: createMessageId(),
     };
   }
 
