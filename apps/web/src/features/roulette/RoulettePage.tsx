@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { balanceChanged } from '../../store/balanceSlice';
 import { ApiError, revealRound, startRound, syncRoulette, type Snapshot } from './api';
 import { RouletteWheel } from './RouletteWheel';
+import { RouletteClip, type RouletteClipKind } from './RouletteClip';
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'Произошла ошибка. Попробуйте ещё раз.';
@@ -62,9 +63,12 @@ export function RoulettePage() {
   const [polling, setPolling] = useState(true);
 
   const [finishedRoundId, setFinishedRoundId] = useState<string | null>(null);
+  const [clip, setClip] = useState<RouletteClipKind | null>('entry');
 
   const startKey = useRef<string | null>(null);
   const requestInFlight = useRef(false);
+  const playedRound = useRef<string | null>(null);
+  const spinAudio = useRef<HTMLAudioElement>(null);
 
   const round = snapshot?.round;
   const roundId = round?.id;
@@ -98,7 +102,28 @@ export function RoulettePage() {
 
   const onWheelFinished = useCallback(() => {
     setFinishedRoundId(roundId ?? null);
-  }, [roundId]);
+    if (result && playedRound.current === result.id) {
+      playedRound.current = null;
+      setClip(result.outcome === 'win' ? 'win' : 'loss');
+    }
+  }, [roundId, result]);
+
+  const spinning = sending || pending || landing;
+  useEffect(() => {
+    const audio = spinAudio.current;
+    if (!audio) return;
+    if (spinning) {
+      void audio.play().catch(() => undefined);
+    } else {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+  }, [spinning]);
+
+  useEffect(() => {
+    const audio = spinAudio.current;
+    return () => audio?.pause();
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -108,6 +133,8 @@ export function RoulettePage() {
       const next = await syncRoulette();
 
       if (next.round?.status === 'pending') {
+        playedRound.current = next.round.id;
+        setClip(null);
         trackRound('roulette_round_started', next.round.id);
       }
       applySnapshot(next);
@@ -173,6 +200,11 @@ export function RoulettePage() {
     }
 
     requestInFlight.current = true;
+    setClip(null);
+    if (spinAudio.current) {
+      spinAudio.current.currentTime = 0;
+      void spinAudio.current.play().catch(() => undefined);
+    }
     setSending(true);
     setError(null);
 
@@ -183,6 +215,7 @@ export function RoulettePage() {
       const next = await startRound(startKey.current);
 
       if (next.round) {
+        playedRound.current = next.round.id;
         trackRound('roulette_round_started', next.round.id);
         if (next.round.status === 'settled') {
           trackRound('roulette_completed', next.round.id, { outcome: next.round.outcome });
@@ -219,6 +252,8 @@ export function RoulettePage() {
         },
       }}
     >
+      <audio ref={spinAudio} src="/roulette-media/spin.m4a" loop preload="auto" />
+      {clip && <RouletteClip key={clip} kind={clip} onClose={() => setClip(null)} />}
       <Stack direction="row" justifyContent="space-between" flexWrap="wrap" gap={1} sx={{ mb: 4 }}>
         <Typography variant="caption" color="text.secondary">
           <Link to="/games">Игры</Link> / Мем-рулетка
