@@ -107,7 +107,7 @@ class DuelIntegrationTest {
 
   @Test
   void rejectsQueueWithoutActiveImagesAndDoesNotReserveAStake() {
-    jdbcTemplate.update("UPDATE guess_questions SET is_active = FALSE");
+    jdbcTemplate.update("UPDATE guess_questions SET is_duel_active = FALSE");
 
     org.springframework.web.server.ResponseStatusException exception = assertThrows(
       org.springframework.web.server.ResponseStatusException.class,

@@ -442,7 +442,7 @@ public class DuelService {
   }
 
   private GuessQuestion chooseQuestion() {
-    List<GuessQuestion> activeQuestions = questionRepository.findAllByActiveTrue();
+    List<GuessQuestion> activeQuestions = questionRepository.findAllByDuelActiveTrue();
     if (activeQuestions.isEmpty()) {
       throw new ResponseStatusException(
         HttpStatus.SERVICE_UNAVAILABLE,
