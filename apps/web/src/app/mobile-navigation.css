@@ -1,0 +1,97 @@
+.mobile-navigation {
+  display: none;
+}
+
+@media (width <= 900px) {
+  .prototype-shell .shell-frame {
+    padding-top: 144px;
+  }
+
+  .prototype-shell .site-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    height: auto;
+    min-height: 124px;
+    padding: 12px 16px;
+    background: #101010;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .prototype-shell .site-header .brand {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    gap: 6px;
+    min-width: 0;
+    font-size: 18px;
+  }
+
+  .prototype-shell .site-header .brand-logo {
+    width: 30px;
+    height: 30px;
+  }
+
+  .prototype-shell .site-header .brand small {
+    font-size: 11px;
+  }
+
+  .prototype-shell .site-header nav {
+    display: none;
+  }
+
+  .prototype-shell .site-header .account-link {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    padding: 8px;
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .prototype-shell .site-header .player-avatar {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+  }
+
+  .prototype-shell .mobile-navigation {
+    display: block;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-width: 0;
+  }
+
+  .prototype-shell .mobile-navigation select {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid rgb(255 212 0 / 45%);
+    border-radius: 6px;
+    background: #191919;
+    color: #ffd400;
+    font:
+      16px/1.4 Arial,
+      sans-serif;
+    color-scheme: dark;
+    cursor: pointer;
+  }
+
+  .prototype-shell .mobile-navigation select:focus-visible {
+    outline: 2px solid var(--yellow);
+    outline-offset: 3px;
+  }
+}
+
+@media (width <= 380px) {
+  .prototype-shell .site-header .brand small {
+    display: none;
+  }
+}
