@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Shell } from '../app/Shell';
 import { MiniBalance } from '../components/MiniBalance';
+import backgammonArtwork from '../assets/games-backgammon-hero.png';
 import './feature-pages.css';
+import './games-hero.css';
 
 const games = [
   {
@@ -43,16 +45,27 @@ export function GamesPage() {
           <MiniBalance />
         </div>
         <section className="games-hero">
-          <p className="feature-eyebrow">АРЕНА ИГР</p>
-          <h1>
-            Выбери свой способ
-            <br />
-            заработать<span>.</span>
-          </h1>
-          <p className="feature-lead">
-            Все игры Дяхан Exchange в одном месте. Играй на игровые КУМ, следи за балансом и
-            возвращайся за новыми раундами.
-          </p>
+          <div className="games-hero-copy">
+            <p className="feature-eyebrow">АРЕНА ИГР</p>
+            <h1>
+              Выбери свой способ
+              <br />
+              заработать<span>.</span>
+            </h1>
+            <p className="feature-lead">
+              Все игры Дяхан Exchange в одном месте. Играй на игровые КУМ, следи за балансом и
+              возвращайся за новыми раундами.
+            </p>
+          </div>
+          <div className="games-hero-artwork">
+            <img
+              src={backgammonArtwork}
+              width={1672}
+              height={941}
+              alt="Дяхан и его соперник играют в нарды золотыми КУМкоинами"
+              decoding="async"
+            />
+          </div>
         </section>
         <section className="games-section" aria-labelledby="games-list-title">
           <div className="feature-section-heading">

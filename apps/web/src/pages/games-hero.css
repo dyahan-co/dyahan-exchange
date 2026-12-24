@@ -1,0 +1,40 @@
+.games-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+
+.games-hero-copy {
+  min-width: 0;
+}
+
+.games-hero-artwork {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgb(205 158 67 / 26%);
+  border-radius: 12px;
+  background: #17110a;
+  box-shadow:
+    0 24px 60px rgb(0 0 0 / 35%),
+    0 0 48px rgb(187 124 25 / 7%);
+}
+
+.games-hero-artwork img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+@media (width <= 1000px) {
+  .games-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+
+  .games-hero-artwork {
+    width: 100%;
+    max-width: 680px;
+    justify-self: center;
+  }
+}
