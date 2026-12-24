@@ -37,6 +37,9 @@ public class GuessQuestion {
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
+    @Column(name = "is_duel_active", nullable = false)
+    private boolean duelActive;
+
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
@@ -65,6 +68,7 @@ public class GuessQuestion {
         this.hint = hint;
         this.rulesVersion = rulesVersion;
         this.active = true;
+        this.duelActive = true;
     }
 
     public void addAlias(String normalizedAlias) {
@@ -99,6 +103,14 @@ public class GuessQuestion {
 
     public boolean isActive() {
         return active;
+    }
+
+    public boolean isDuelActive() {
+        return duelActive;
+    }
+
+    public void deactivateForGuessGame() {
+        this.active = false;
     }
 
     public OffsetDateTime getCreatedAt() {

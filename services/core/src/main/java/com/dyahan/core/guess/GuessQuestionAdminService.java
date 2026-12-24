@@ -35,13 +35,15 @@ public class GuessQuestionAdminService {
         String answer = normalizeAnswer(rawAnswer);
         String hint = trimAndValidate(rawHint, "Подсказка");
         String imageObjectKey = imageStorageService.store(image);
-        GuessQuestion question = questionRepository.saveAndFlush(new GuessQuestion(
+        GuessQuestion question = new GuessQuestion(
                 UUID.randomUUID(),
                 imageObjectKey,
                 answer,
                 hint,
                 GuessAnswerNormalizer.RULES_VERSION
-        ));
+        );
+        question.deactivateForGuessGame();
+        questionRepository.saveAndFlush(question);
 
         return new AddedQuestion(
                 question.getId(),

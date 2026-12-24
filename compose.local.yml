@@ -84,7 +84,7 @@ services:
     command:
       - |
         for attempt in $$(seq 1 90); do
-          if psql -h postgres -U dyahan -d dyahan -tAc "SELECT to_regclass('public.guess_questions') IS NOT NULL" | grep -q t; then break; fi
+          if psql -h postgres -U dyahan -d dyahan -tAc "SELECT to_regclass('public.guess_questions') IS NOT NULL AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'guess_questions' AND column_name = 'is_duel_active')" | grep -q t; then break; fi
           sleep 2
         done
         psql -h postgres -U dyahan -d dyahan -v ON_ERROR_STOP=1 -f /seed.sql
