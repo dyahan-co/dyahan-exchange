@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import { session, type SessionUser } from '../auth/session';
+import { MobileNavigation } from './MobileNavigation';
 
 const disclaimer = 'Учебный проект. КУМ и д₽ — игровые единицы. Реальных платежей нет.';
 
@@ -74,6 +75,8 @@ export function Shell({ children }: { children: ReactNode }) {
               Доска позора
             </Link>
           </nav>
+
+          <MobileNavigation marketPath={marketPath} />
 
           {user ? (
             <Link
