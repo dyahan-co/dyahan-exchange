@@ -7,9 +7,16 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 import java.time.Duration;
+import java.util.Set;
 
 @Service
 public class GuessImageUrlService {
+    private static final Set<String> BUNDLED_DUEL_IMAGES = Set.of(
+            "meme-01-numbers.jpg", "meme-02-vibecoder.jpg", "meme-03-burger-king.jpg",
+            "meme-04-forgot.jpg", "meme-05-tabletasus.jpg", "meme-06-think.jpg",
+            "meme-07-jobs.jpg", "meme-08-transmission.jpg", "meme-09-smile.jpg",
+            "meme-10-smile-cap.jpg"
+    );
     private final S3Presigner s3Presigner;
     private final String bucket;
     private final Duration urlDuration;
@@ -39,6 +46,10 @@ public class GuessImageUrlService {
     public String createPresignedGetUrl(String objectKey) {
         if (objectKey == null || objectKey.isBlank()) {
             throw new IllegalArgumentException("Не задан ключ изображения");
+        }
+
+        if (BUNDLED_DUEL_IMAGES.contains(objectKey)) {
+            return "/duel-images/" + objectKey;
         }
 
         if (!localBaseUrl.isBlank()) {
