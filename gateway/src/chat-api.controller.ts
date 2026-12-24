@@ -128,4 +128,19 @@ export class ChatApiController {
       auth,
     );
   }
+  @Post(':id/rewrite')
+  rewrite(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Res() res: Response,
+  ) {
+    return this.forward(
+      res,
+      'POST',
+      '/' + encodeURIComponent(id) + '/rewrite',
+      auth,
+      body,
+    );
+  }
 }

@@ -169,6 +169,10 @@
   justify-self: end;
 }
 
+.chat-rewrite > button {
+  justify-self: start;
+}
+
 .chat-page button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -177,17 +181,6 @@
 .chat-notice {
   padding: 8px 12px;
   color: #ffc990;
-}
-
-@media (width <= 760px) {
-  .chat-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .chat-sidebar nav {
-    max-height: 180px;
-    overflow-y: auto;
-  }
 }
 
 .chat-photo-composer {
@@ -220,4 +213,68 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 12px;
+}
+
+.chat-rewrite {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.chat-rewrite-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.chat-rewrite-toggle input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--yellow);
+}
+
+.chat-rewrite-hint {
+  margin: 0;
+  color: var(--muted);
+  font:
+    13px/1.5 Arial,
+    sans-serif;
+}
+
+.chat-rewrite-preview {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #1c1c1c;
+}
+
+.chat-rewrite-preview label {
+  display: grid;
+  gap: 8px;
+}
+
+.chat-rewrite-preview textarea {
+  resize: vertical;
+}
+
+.chat-rewrite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (width <= 760px) {
+  .chat-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chat-sidebar nav {
+    max-height: 180px;
+    overflow-y: auto;
+  }
 }

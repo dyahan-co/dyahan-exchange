@@ -6,6 +6,7 @@ import { chatApi, type Message, type Thread } from './api';
 import { ChatPhoto } from './ChatPhoto';
 import { PhotoComposer } from './PhotoComposer';
 import './chat.css';
+import { RewriteControls } from './RewriteControls';
 
 const POLL_DELAY = 3000;
 
@@ -243,7 +244,16 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
           </article>
         ))}
       </div>
-
+      <RewriteControls
+        threadId={thread.id}
+        draft={draft}
+        disabled={sending}
+        onApply={(text) => {
+          setDraft(text);
+          retry.current = undefined;
+          setActionError('');
+        }}
+      />
       <form className="chat-composer" onSubmit={(event) => void send(event)}>
         <label htmlFor="chat-message">Ваше сообщение</label>
 
