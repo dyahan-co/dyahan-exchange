@@ -3,20 +3,26 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Shell } from '../../app/Shell';
 import { session } from '../../auth/session';
 import { chatApi, type Message, type Thread } from './api';
+import { ChatPhoto } from './ChatPhoto';
+import { PhotoComposer } from './PhotoComposer';
 import './chat.css';
 
 const POLL_DELAY = 3000;
-const time = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit' });
+
+const time = new Intl.DateTimeFormat('ru-RU', {
+  hour: '2-digit',
+  minute: '2-digit',
+});
 
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : 'Чат временно недоступен';
 }
 
-function mergeMessages(a: Message[], b: Message[]) {
-  return [...new Map([...a, ...b].map((message) => [message.id, message])).values()].sort(
-    (x, y) => {
-      return x.id.length - y.id.length || x.id.localeCompare(y.id);
-    },
+function mergeMessages(current: Message[], incoming: Message[]) {
+  const messages = new Map([...current, ...incoming].map((message) => [message.id, message]));
+
+  return [...messages.values()].sort(
+    (a, b) => a.id.length - b.id.length || a.id.localeCompare(b.id),
   );
 }
 
@@ -24,11 +30,19 @@ function usePoll(load: (signal: AbortSignal) => Promise<void>, delay: number) {
   useEffect(() => {
     const controller = new AbortController();
     let timer: number | undefined;
+
     async function tick() {
-      await load(controller.signal);
-      if (!controller.signal.aborted) timer = window.setTimeout(() => void tick(), delay);
+      try {
+        await load(controller.signal);
+      } finally {
+        if (!controller.signal.aborted) {
+          timer = window.setTimeout(() => void tick(), delay);
+        }
+      }
     }
+
     void tick();
+
     return () => {
       controller.abort();
       window.clearTimeout(timer);
@@ -45,47 +59,77 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
   const [sending, setSending] = useState(false);
   const [paging, setPaging] = useState(false);
   const [loaded, setLoaded] = useState(false);
+
   const retry = useRef<{ body: string; clientId: string }>();
   const first = useRef(true);
   const latestPolled = useRef<string>();
   const historyRegion = useRef<HTMLDivElement>(null);
   const me = session.getUser()?.userId;
 
+  const scrollToBottom = useCallback(() => {
+    const region = historyRegion.current;
+
+    if (region) {
+      region.scrollTop = region.scrollHeight;
+    }
+  }, []);
+
   const refresh = useCallback(
     async (signal: AbortSignal) => {
       try {
         const after = latestPolled.current;
         const page = await chatApi.history(thread.id, after ? { after } : undefined, signal);
+
         if (signal.aborted) return;
+
         setMessages((current) => mergeMessages(current, page.messages));
+
         if (first.current) {
           first.current = false;
           setOlderCursor(page.hasMore ? page.messages[0]?.id : undefined);
         }
+
         latestPolled.current = page.messages.at(-1)?.id ?? after;
         setLoaded(true);
         setPollError('');
       } catch (error) {
-        if (!signal.aborted) setPollError(errorText(error));
+        if (!signal.aborted) {
+          setPollError(errorText(error));
+        }
       }
     },
     [thread.id],
   );
+
   usePoll(refresh, POLL_DELAY);
 
   const latestMessageId = messages.at(-1)?.id;
 
   useEffect(() => {
-    const region = historyRegion.current;
-    if (region) region.scrollTop = region.scrollHeight;
-  }, [latestMessageId]);
+    scrollToBottom();
+  }, [latestMessageId, scrollToBottom]);
+
+  function acceptMessage(message: Message) {
+    setMessages((current) => mergeMessages(current, [message]));
+
+    onSent({
+      ...thread,
+      lastMessage: message.body,
+      lastAt: message.createdAt,
+    });
+  }
 
   async function loadOlder() {
     if (!olderCursor || paging) return;
+
     setPaging(true);
     setActionError('');
+
     try {
-      const page = await chatApi.history(thread.id, { before: olderCursor });
+      const page = await chatApi.history(thread.id, {
+        before: olderCursor,
+      });
+
       setMessages((current) => mergeMessages(current, page.messages));
       setOlderCursor(page.hasMore ? page.messages[0]?.id : undefined);
     } catch (error) {
@@ -97,19 +141,23 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
 
   async function send(event: FormEvent) {
     event.preventDefault();
+
     const body = draft.trim();
     if (!body || sending) return;
+
     const pending =
       retry.current?.body === body ? retry.current : { body, clientId: crypto.randomUUID() };
+
     retry.current = pending;
     setSending(true);
     setActionError('');
+
     try {
-      const result = await chatApi.send(thread.id, pending.body, pending.clientId);
-      setMessages((current) => mergeMessages(current, [result]));
+      const message = await chatApi.send(thread.id, pending.body, pending.clientId);
+
+      acceptMessage(message);
       setDraft((current) => (current.trim() === pending.body ? '' : current));
       retry.current = undefined;
-      onSent({ ...thread, lastMessage: result.body, lastAt: result.createdAt });
     } catch (error) {
       setActionError(errorText(error));
     } finally {
@@ -123,8 +171,10 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
         <span className="chat-avatar" aria-hidden="true">
           {Array.from(thread.peer)[0]?.toUpperCase()}
         </span>
+
         <div>
           <h2>{thread.peer}</h2>
+
           {thread.tradeId ? (
             <Link to={'/p2p/trades/' + thread.tradeId}>К сделке ↗</Link>
           ) : (
@@ -132,17 +182,32 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
           )}
         </div>
       </header>
+
       {pollError && (
         <p className="chat-notice" role="status">
           {pollError} Чат повторит загрузку автоматически.
         </p>
       )}
+
       <div
         className="chat-history"
         ref={historyRegion}
         role="log"
         aria-label="Сообщения"
         tabIndex={0}
+        onLoadCapture={(event) => {
+          // После загрузки фото сохраняем прокрутку возле конца переписки.
+          const region = historyRegion.current;
+          const target = event.target;
+
+          if (
+            region &&
+            target instanceof HTMLImageElement &&
+            region.scrollHeight - region.scrollTop - region.clientHeight < target.height + 100
+          ) {
+            scrollToBottom();
+          }
+        }}
       >
         {olderCursor && (
           <button
@@ -154,8 +219,11 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
             {paging ? 'Загрузка…' : 'Загрузить предыдущие'}
           </button>
         )}
+
         {!loaded && !pollError && <p role="status">Загружаем сообщения…</p>}
+
         {loaded && messages.length === 0 && <p>Пока нет сообщений. Напишите первым.</p>}
+
         {messages.map((message) => (
           <article
             key={message.id}
@@ -163,14 +231,22 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
           >
             <div className="chat-message-meta">
               <strong>{message.senderId === me ? 'Вы' : thread.peer}</strong>
+
               <time dateTime={message.createdAt}>{time.format(new Date(message.createdAt))}</time>
             </div>
-            <p>{message.body}</p>
+
+            {message.hasPhoto ? (
+              <ChatPhoto threadId={thread.id} messageId={message.id} />
+            ) : (
+              <p>{message.body}</p>
+            )}
           </article>
         ))}
       </div>
+
       <form className="chat-composer" onSubmit={(event) => void send(event)}>
         <label htmlFor="chat-message">Ваше сообщение</label>
+
         <textarea
           id="chat-message"
           rows={3}
@@ -178,15 +254,19 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
+
         {actionError && (
           <p role="alert" className="chat-notice">
             {actionError}
           </p>
         )}
+
         <button type="submit" disabled={!draft.trim() || sending}>
           {sending ? 'Отправляем…' : 'Отправить'}
         </button>
       </form>
+
+      <PhotoComposer threadId={thread.id} onSent={acceptMessage} />
     </section>
   );
 }
@@ -194,26 +274,32 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
 export function ChatPage() {
   const { threadId, tradeId } = useParams();
   const navigate = useNavigate();
+
   const [threads, setThreads] = useState<Thread[]>([]);
   const [nickname, setNickname] = useState('');
-  const [error, setError] = useState('');
+  const [pollError, setPollError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+
   const selected = threads.find((thread) => thread.id === threadId);
 
   const refresh = useCallback(async (signal: AbortSignal) => {
     try {
       const items = await chatApi.list(signal);
-      if (!signal.aborted) {
-        setThreads(items);
-        setLoaded(true);
-      }
+
+      if (signal.aborted) return;
+
+      setThreads(items);
+      setLoaded(true);
+      setPollError('');
     } catch (error) {
       if (!signal.aborted) {
-        setError(errorText(error));
+        setPollError(errorText(error));
       }
     }
   }, []);
+
   usePoll(refresh, 8000);
 
   const upsert = useCallback((thread: Thread) => {
@@ -222,62 +308,83 @@ export function ChatPage() {
 
   useEffect(() => {
     if (!tradeId) return;
+
     const controller = new AbortController();
+    setActionError('');
+
     chatApi
       .open({ tradeId }, controller.signal)
       .then((thread) => {
         if (controller.signal.aborted) return;
+
         upsert(thread);
         navigate('/chat/' + thread.id, { replace: true });
       })
-      .catch((failure) => {
-        if (!controller.signal.aborted) setError(errorText(failure));
+      .catch((failure: unknown) => {
+        if (!controller.signal.aborted) {
+          setActionError(errorText(failure));
+        }
       });
+
     return () => controller.abort();
   }, [tradeId, navigate, upsert]);
 
   async function open(event: FormEvent) {
     event.preventDefault();
+
     if (!nickname.trim() || busy) return;
+
     setBusy(true);
-    setError('');
+    setActionError('');
+
     try {
-      const thread = await chatApi.open({ nickname: nickname.trim() });
+      const thread = await chatApi.open({
+        nickname: nickname.trim(),
+      });
+
       upsert(thread);
       setNickname('');
       navigate('/chat/' + thread.id);
     } catch (failure) {
-      setError(errorText(failure));
+      setActionError(errorText(failure));
     } finally {
       setBusy(false);
     }
   }
+
+  const error = actionError || pollError;
 
   return (
     <Shell>
       <main className="chat-page">
         <p className="chat-breadcrumb">Обзор / Чат</p>
         <h1>Сообщения</h1>
+
         {error && (
           <p className="chat-notice" role="alert">
             {error}
           </p>
         )}
+
         <div className="chat-layout">
           <aside className="chat-pane chat-sidebar">
             <h2>Диалоги</h2>
+
             <form className="chat-start" onSubmit={(event) => void open(event)}>
               <label htmlFor="chat-nickname">Никнейм игрока</label>
+
               <input
                 id="chat-nickname"
                 maxLength={24}
                 value={nickname}
                 onChange={(event) => setNickname(event.target.value)}
               />
+
               <button type="submit" disabled={busy || !nickname.trim()}>
-                Начать диалог
+                {busy ? 'Открываем…' : 'Начать диалог'}
               </button>
             </form>
+
             <nav aria-label="Диалоги">
               {threads.map((thread) => (
                 <Link
@@ -286,19 +393,25 @@ export function ChatPage() {
                   aria-current={threadId === thread.id ? 'page' : undefined}
                 >
                   <strong>{thread.peer}</strong>
+
                   {thread.tradeId && <small>Сделка P2P</small>}
+
                   <span>{thread.lastMessage ?? 'Новый диалог'}</span>
                 </Link>
               ))}
             </nav>
+
+            {!loaded && !pollError && <p role="status">Загружаем диалоги…</p>}
+
             {loaded && threads.length === 0 && <p>У вас пока нет диалогов.</p>}
           </aside>
+
           {selected ? (
             <Conversation key={selected.id} thread={selected} onSent={upsert} />
           ) : (
             <section className="chat-pane chat-empty">
               {tradeId
-                ? error || 'Открываем чат сделки…'
+                ? actionError || 'Открываем чат сделки…'
                 : threadId && loaded
                   ? 'Диалог не найден'
                   : 'Выберите диалог или начните новый'}

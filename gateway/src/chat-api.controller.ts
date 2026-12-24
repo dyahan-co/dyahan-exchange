@@ -28,18 +28,22 @@ export class ChatApiController {
       authorization,
       body,
     );
+
     res.setHeader('Cache-Control', 'no-store');
     res.status(result.status).send(result.body ?? undefined);
   }
 
   @Get()
-  list(@Headers('authorization') auth: string, @Res() res: Response) {
+  list(
+    @Headers('authorization') auth: string | undefined,
+    @Res() res: Response,
+  ) {
     return this.forward(res, 'GET', '', auth);
   }
 
   @Post()
   open(
-    @Headers('authorization') auth: string,
+    @Headers('authorization') auth: string | undefined,
     @Body() body: unknown,
     @Res() res: Response,
   ) {
@@ -48,14 +52,24 @@ export class ChatApiController {
 
   @Get(':id/messages')
   history(
-    @Headers('authorization') auth: string,
+    @Headers('authorization') auth: string | undefined,
     @Param('id') id: string,
     @Query('before') before: string | undefined,
     @Query('after') after: string | undefined,
     @Res() res: Response,
   ) {
-    const query =
-      before === undefined ? '' : '?before=' + encodeURIComponent(before);
+    const params = new URLSearchParams();
+
+    if (before !== undefined) {
+      params.set('before', before);
+    }
+
+    if (after !== undefined) {
+      params.set('after', after);
+    }
+
+    const query = params.size > 0 ? '?' + params.toString() : '';
+
     return this.forward(
       res,
       'GET',
@@ -66,7 +80,7 @@ export class ChatApiController {
 
   @Post(':id/messages')
   send(
-    @Headers('authorization') auth: string,
+    @Headers('authorization') auth: string | undefined,
     @Param('id') id: string,
     @Body() body: unknown,
     @Res() res: Response,
@@ -77,6 +91,41 @@ export class ChatApiController {
       '/' + encodeURIComponent(id) + '/messages',
       auth,
       body,
+    );
+  }
+
+  @Post(':id/photos')
+  sendPhoto(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Body() body: unknown,
+    @Res() res: Response,
+  ) {
+    return this.forward(
+      res,
+      'POST',
+      '/' + encodeURIComponent(id) + '/photos',
+      auth,
+      body,
+    );
+  }
+
+  @Get(':id/messages/:messageId/photo')
+  getPhoto(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Param('messageId') messageId: string,
+    @Res() res: Response,
+  ) {
+    return this.forward(
+      res,
+      'GET',
+      '/' +
+        encodeURIComponent(id) +
+        '/messages/' +
+        encodeURIComponent(messageId) +
+        '/photo',
+      auth,
     );
   }
 }

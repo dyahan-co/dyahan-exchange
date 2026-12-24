@@ -13,6 +13,11 @@ export interface Message {
   senderId: string;
   body: string;
   createdAt: string;
+  hasPhoto?: boolean;
+}
+export interface ChatPhoto {
+  contentType: 'image/jpeg' | 'image/png';
+  base64: string;
 }
 
 interface History {
@@ -35,6 +40,13 @@ async function request<T>(path = '', body?: object, signal?: AbortSignal): Promi
   });
 
   if (!response.ok) {
+    if (response.status === 413) {
+      throw new Error('Фотография слишком большая. Максимум — 5 МиБ.');
+    }
+
+    if (response.status === 409) {
+      throw new Error('Ключ отправки уже использован для другого сообщения.');
+    }
     if (response.status === 401) throw new Error('Сессия истекла. Войдите снова.');
     if (response.status === 404) throw new Error('Диалог или собеседник не найден');
     if (response.status === 400) throw new Error('Проверьте никнейм или текст сообщения');
@@ -59,4 +71,14 @@ export const chatApi = {
     ),
   send: (id: string, body: string, clientId: string) =>
     request<Message>(messagesPath(id), { body, clientId }),
+
+  sendPhoto: (id: string, base64: string, clientId: string) =>
+    request<Message>('/' + encodeURIComponent(id) + '/photos', { base64, clientId }),
+
+  photo: (id: string, messageId: string, signal?: AbortSignal) =>
+    request<ChatPhoto>(
+      messagesPath(id) + '/' + encodeURIComponent(messageId) + '/photo',
+      undefined,
+      signal,
+    ),
 };

@@ -26,9 +26,14 @@ public class ChatService {
         ) last_msg ON true
         WHERE (t.user_a = :me OR t.user_b = :me)
         """;
-    private static final String MESSAGES = """
-        SELECT id, sender_id, body, created_at FROM chat_messages WHERE thread_id = :thread
-        """;
+  private static final String MESSAGES = """
+    SELECT id, sender_id, body, created_at,
+           EXISTS (
+               SELECT 1 FROM chat_photos p
+               WHERE p.message_id = chat_messages.id
+           ) AS has_photo
+    FROM chat_messages WHERE thread_id = :thread
+    """;
     private final JdbcClient db;
 
     public ChatService(JdbcClient db) {
@@ -140,12 +145,24 @@ public class ChatService {
                 rs.getObject("last_at", OffsetDateTime.class));
     }
 
-    private static Message message(java.sql.ResultSet rs, int row) throws java.sql.SQLException {
-        return new Message(rs.getString("id"), rs.getObject("sender_id", UUID.class),
-                rs.getString("body"), rs.getObject("created_at", OffsetDateTime.class));
-    }
+  private static Message message(java.sql.ResultSet rs, int row)
+    throws java.sql.SQLException {
+    return new Message(
+      rs.getString("id"),
+      rs.getObject("sender_id", UUID.class),
+      rs.getString("body"),
+      rs.getObject("created_at", OffsetDateTime.class),
+      rs.getBoolean("has_photo")
+    );
+  }
 
     public record ThreadView(UUID id, String peer, UUID tradeId, String lastMessage, OffsetDateTime lastAt) {}
-    public record Message(String id, UUID senderId, String body, OffsetDateTime createdAt) {}
+  public record Message(
+    String id,
+    UUID senderId,
+    String body,
+    OffsetDateTime createdAt,
+    boolean hasPhoto
+  ) {}
     public record History(List<Message> messages, boolean hasMore) {}
 }
