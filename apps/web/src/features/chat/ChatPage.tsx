@@ -7,7 +7,7 @@ import { ChatPhoto } from './ChatPhoto';
 import { PhotoComposer } from './PhotoComposer';
 import './chat.css';
 import { RewriteControls } from './RewriteControls';
-
+import { createMessageId } from './createMessageId';
 const POLL_DELAY = 3000;
 
 const time = new Intl.DateTimeFormat('ru-RU', {
@@ -147,7 +147,7 @@ function Conversation({ thread, onSent }: { thread: Thread; onSent: (thread: Thr
     if (!body || sending) return;
 
     const pending =
-      retry.current?.body === body ? retry.current : { body, clientId: crypto.randomUUID() };
+      retry.current?.body === body ? retry.current : { body, clientId: createMessageId() };
 
     retry.current = pending;
     setSending(true);
